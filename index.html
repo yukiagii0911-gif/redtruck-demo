@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#23201C">
+<meta name="robots" content="noindex, nofollow">
+<title>The Red Truck · order-ahead demo</title>
+<meta name="claude:search" content="A clickable phone demo of an order-ahead page for a food truck. A customer picks dishes, chooses a pickup time within the hour and gets an order number; a kitchen view lists orders by pickup time, marks them handed over with a double-tap, sets dishes sold out and pauses online orders. Cream and red customer screens, plain white kitchen screens.">
+<style>
+html, body { background: #F3F1EA; }
+body { margin: 0; font-family: Georgia, 'Times New Roman', serif; }
+a { text-decoration: none; color: inherit; }
+button, input { font-family: inherit; color: inherit; }
+.scroller::-webkit-scrollbar, .wheel::-webkit-scrollbar, .klist::-webkit-scrollbar { display: none; }
+#bar { position: sticky; top: 0; z-index: 50; height: 40px; box-sizing: border-box; background: #23201C; color: #F3F1EA; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+#bar .in { width: 100%; max-width: 480px; display: flex; align-items: center; gap: 4px; padding: 0 10px; box-sizing: border-box; }
+#bar .tag { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #B9AE9C; margin-right: auto; }
+#bar a { font-size: 13px; padding: 6px 10px; border-radius: 999px; color: #D9D2C4; }
+#bar a[aria-current="page"] { background: #F3F1EA; color: #23201C; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="bar"><div class="in"><span class="tag">DEMO</span><a href="#go:Guide" data-tab="Guide">Guide</a><a href="#go:Landing" data-tab="Customer">Customer</a><a href="#go:KitchenList" data-tab="Kitchen">Kitchen</a></div></div>
+<div id="app"></div>
+<template id="tpl-Landing" data-props='{"brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="width: 100%; max-width: 480px; margin: 0 auto; min-height: calc(100dvh - 40px); box-sizing: border-box; background: #F3F1EA; color: #23201C; overflow: visible">
+
+  <div style="position: relative; width: 100%; height: calc(100svh - 40px); min-height: 560px; box-sizing: border-box; overflow: hidden">
+
+    <div style="position: absolute; left: 0; right: 0; top: 130px; bottom: 0; overflow: hidden">
+      <img src="assets/truck.jpg" alt="The Red Truck parked on St. George Street" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; transform: scale(1.04)">
+      <div style="position: absolute; inset: 0; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 50%); mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 50%)"></div>
+      <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, #F3F1EA 0%, rgba(243,241,234,0.93) 7%, rgba(243,241,234,0.80) 22%, rgba(243,241,234,0.52) 40%, rgba(243,241,234,0.36) 62%, rgba(243,241,234,0.34) 80%, rgba(243,241,234,0.66) 100%)"></div>
+    </div>
+
+    <nav style="position: absolute; left: 0; right: 0; top: 0; height: 46px; box-sizing: border-box; background: #F3F1EA; display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+      <button type="button" aria-label="Menu" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#3A332B" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M1 1h20"></path>
+          <path d="M1 8h20"></path>
+          <path d="M1 15h20"></path>
+        </svg>
+      </button>
+      <span style="padding-right: 12px; font-size: 12px; letter-spacing: 0.22em; color: {{brand}}">OPEN</span>
+    </nav>
+
+    <header style="position: absolute; left: 0; right: 0; top: 46px; height: 84px; box-sizing: border-box; background: #F3F1EA; display: flex; align-items: center; justify-content: center; padding: 0 18px">
+      <img src="assets/wordmark.png" alt="The Red Truck" style="display: block; width: 330px; height: 70px; object-fit: contain">
+    </header>
+
+    <div style="position: absolute; left: 0; right: 0; top: 130px; bottom: 0; box-sizing: border-box; padding: 40px 16px 26px; display: flex; flex-direction: column; align-items: center">
+
+      <h1 style="margin: 0; text-align: center; white-space: nowrap; font-size: 21px; font-weight: 700; line-height: 1.25; text-shadow: 0 1px 10px rgba(255,255,255,0.95)">Chinese &amp; Japanese Food Truck</h1>
+
+      <div style="margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 1px 8px rgba(255,255,255,0.95)">
+          <span style="display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700">
+            <svg width="12" height="16" viewBox="0 0 13 17" aria-hidden="true" style="flex: none">
+              <path d="M6.5 0C2.9 0 0 2.9 0 6.5 0 11.4 6.5 17 6.5 17S13 11.4 13 6.5C13 2.9 10.1 0 6.5 0zm0 9a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="{{brand}}"></path>
+            </svg>
+            In front of Robarts Library
+          </span>
+          <span style="font-size: 14px; color: #4A443D">130 St. George St. · Mon–Fri 11:00–19:30</span>
+        </div>
+
+        <sc-if value="{{pz.open}}"><a href="Illustrated.dc.html" style="display: flex; align-items: center; justify-content: center; width: 264px; height: 62px; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 20px; font-weight: 700; letter-spacing: 0.06em; box-shadow: 5px 7px 0 rgba(68,66,62,0.34)">ORDER HERE</a></sc-if><sc-if value="{{pz.paused}}"><span style="display: flex; align-items: center; justify-content: center; width: 264px; height: 62px; border-radius: 999px; background: #E3DFD4; color: #8A806E; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; ; text-align: center"><span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span>ONLINE ORDERS PAUSED</span><span style="font-size: 13px; font-weight: 400; letter-spacing: 0">Please order at the window</span></span></span></sc-if>
+
+      </div>
+
+      <a href="#menu" style="margin-top: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 162px; height: 76px; border-radius: 50%; background: rgba(251,250,245,0.80); color: #2E2A26">
+        <span style="font-size: 23px; line-height: 1">menu</span>
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="#2E2A26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 3l8 7 8-7"></path>
+        </svg>
+      </a>
+
+    </div>
+
+  </div>
+
+  <section id="menu" style="box-sizing: border-box; padding: 44px 22px; border-top: 2px solid {{brand}}">
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px">
+      <span style="font-size: 13px; letter-spacing: 0.34em; color: {{brand}}">MENU</span>
+      <span style="width: 44px; height: 2px; background: {{brand}}"></span>
+    </div>
+
+    <nav style="display: flex; gap: 18px; margin-bottom: 30px">
+      <a href="#mains" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Mains</a>
+      <a href="#sides" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Sides</a>
+      <a href="#drinks" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Drinks</a>
+    </nav>
+
+    <div style="display: flex; justify-content: flex-start; margin: -16px 0 26px"><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #6F6454; text-align: left"><span style="color: {{brand}}">Allergies?</span> Please ask us at the window before you order. We answer allergy questions in person only.</p></div>
+
+    <h2 id="mains" style="margin: 0 0 0; font-size: 20px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Mains</h2>
+    <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #6F6454">Fried rice, yaki udon and poke come as a combo for +$3 &mdash; with 4 spring rolls and a drink.</p>
+    <h3 style="margin: 22px 0 0; font-size: 12px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; color: #6F6454">Fried Rice</h3>
+    <ul style="margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.chicken_fried_rice.ink}}; text-decoration: {{s.chicken_fried_rice.line}}">Chicken Fried Rice</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $15</span></span><sc-if value="{{s.chicken_fried_rice.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$12</span></sc-if><sc-if value="{{s.chicken_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.beef_fried_rice.ink}}; text-decoration: {{s.beef_fried_rice.line}}">Beef Fried Rice</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $16</span></span><sc-if value="{{s.beef_fried_rice.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.beef_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.egg_fried_rice.ink}}; text-decoration: {{s.egg_fried_rice.line}}">Egg Fried Rice</span></span><sc-if value="{{s.egg_fried_rice.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$7</span></sc-if><sc-if value="{{s.egg_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <h3 style="margin: 22px 0 0; font-size: 12px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; color: #6F6454">Yaki Udon</h3>
+    <ul style="margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.chicken_yaki_udon.ink}}; text-decoration: {{s.chicken_yaki_udon.line}}">Chicken Yaki Udon</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $15</span></span><sc-if value="{{s.chicken_yaki_udon.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$12</span></sc-if><sc-if value="{{s.chicken_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.beef_yaki_udon.ink}}; text-decoration: {{s.beef_yaki_udon.line}}">Beef Yaki Udon</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $16</span></span><sc-if value="{{s.beef_yaki_udon.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.beef_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.vegetable_yaki_udon.ink}}; text-decoration: {{s.vegetable_yaki_udon.line}}">Vegetable Yaki Udon</span></span><sc-if value="{{s.vegetable_yaki_udon.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$9</span></sc-if><sc-if value="{{s.vegetable_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <h3 style="margin: 22px 0 0; font-size: 12px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; color: #6F6454">Poke</h3>
+    <ul style="margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.fried_chicken_poke.ink}}; text-decoration: {{s.fried_chicken_poke.line}}">Fried Chicken Poke</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $15</span></span><sc-if value="{{s.fried_chicken_poke.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$12</span></sc-if><sc-if value="{{s.fried_chicken_poke.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.fried_shrimp_poke.ink}}; text-decoration: {{s.fried_shrimp_poke.line}}">Fried Shrimp Poke</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #6F6454">Combo $15</span></span><sc-if value="{{s.fried_shrimp_poke.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$12</span></sc-if><sc-if value="{{s.fried_shrimp_poke.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <h3 style="margin: 22px 0 0; font-size: 12px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; color: #6F6454">Curry</h3>
+    <ul style="margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.chicken_katsu_curry.ink}}; text-decoration: {{s.chicken_katsu_curry.line}}">Chicken Katsu Curry</span></span><sc-if value="{{s.chicken_katsu_curry.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.chicken_katsu_curry.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.fried_shrimp_curry.ink}}; text-decoration: {{s.fried_shrimp_curry.line}}">Fried Shrimp Curry</span></span><sc-if value="{{s.fried_shrimp_curry.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.fried_shrimp_curry.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <h3 style="margin: 22px 0 0; font-size: 12px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; color: #6F6454">Others</h3>
+    <ul style="margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.beef_stew_with_rice.ink}}; text-decoration: {{s.beef_stew_with_rice.line}}">Beef Stew with Rice</span></span><sc-if value="{{s.beef_stew_with_rice.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.beef_stew_with_rice.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.braised_pork_belly.ink}}; text-decoration: {{s.braised_pork_belly.line}}">Braised Pork Belly</span></span><sc-if value="{{s.braised_pork_belly.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$13</span></sc-if><sc-if value="{{s.braised_pork_belly.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.chicken_katsu_don.ink}}; text-decoration: {{s.chicken_katsu_don.line}}">Chicken Katsu Don</span><span style="margin-left: 8px; padding: 1px 6px; border: 1px solid {{brand}}; border-radius: 3px; font-size: 10px; letter-spacing: 0.06em; color: {{brand}}; vertical-align: 2px">NO PRE-ORDER</span></span><sc-if value="{{s.chicken_katsu_don.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$10</span></sc-if><sc-if value="{{s.chicken_katsu_don.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: #6F6454">Oden</span><span style="margin-left: 8px; padding: 1px 6px; border: 1px solid #8A806E; border-radius: 3px; font-size: 10px; letter-spacing: 0.06em; color: #6F6454; vertical-align: 2px">COMING SOON</span></span></li>
+    </ul>
+    <h2 id="sides" style="margin: 40px 0 0; font-size: 20px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Sides</h2>
+    <ul style="margin: 12px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.takoyaki.ink}}; text-decoration: {{s.takoyaki.line}}">Takoyaki</span></span><sc-if value="{{s.takoyaki.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$6</span></sc-if><sc-if value="{{s.takoyaki.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.japanese_fried_chicken.ink}}; text-decoration: {{s.japanese_fried_chicken.line}}">Japanese Fried Chicken</span></span><sc-if value="{{s.japanese_fried_chicken.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$7</span></sc-if><sc-if value="{{s.japanese_fried_chicken.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.beef_dumpling.ink}}; text-decoration: {{s.beef_dumpling.line}}">Beef Dumpling</span></span><sc-if value="{{s.beef_dumpling.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$6</span></sc-if><sc-if value="{{s.beef_dumpling.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.shrimp_tempura_roll.ink}}; text-decoration: {{s.shrimp_tempura_roll.line}}">Shrimp Tempura Roll</span></span><sc-if value="{{s.shrimp_tempura_roll.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$6</span></sc-if><sc-if value="{{s.shrimp_tempura_roll.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.shrimp_tempura_hand_roll.ink}}; text-decoration: {{s.shrimp_tempura_hand_roll.line}}">Shrimp Tempura Hand Roll</span></span><sc-if value="{{s.shrimp_tempura_hand_roll.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$3</span></sc-if><sc-if value="{{s.shrimp_tempura_hand_roll.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.vegetable_spring_roll.ink}}; text-decoration: {{s.vegetable_spring_roll.line}}">Vegetable Spring Roll</span></span><sc-if value="{{s.vegetable_spring_roll.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$3.50</span></sc-if><sc-if value="{{s.vegetable_spring_roll.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.sesame_ball.ink}}; text-decoration: {{s.sesame_ball.line}}">Sesame Ball</span></span><sc-if value="{{s.sesame_ball.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$3.50</span></sc-if><sc-if value="{{s.sesame_ball.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <h2 id="drinks" style="margin: 40px 0 0; font-size: 20px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Drinks</h2>
+    <ul style="margin: 12px 0 0; padding: 0 0 0 12px; list-style: none; border-top: 1px solid #E3DFD4">
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.juice.ink}}; text-decoration: {{s.juice.line}}">Juice</span></span><sc-if value="{{s.juice.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$2</span></sc-if><sc-if value="{{s.juice.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.water.ink}}; text-decoration: {{s.water.line}}">Water</span></span><sc-if value="{{s.water.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$1.75</span></sc-if><sc-if value="{{s.water.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+      <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0"><span style="min-width: 0"><span style="font-size: 16px; line-height: 1.3; color: {{s.pop.ink}}; text-decoration: {{s.pop.line}}">Pop</span></span><sc-if value="{{s.pop.on}}" hint-placeholder-val="{{true}}"><span style="flex: none; font-size: 16px">$1.75</span></sc-if><sc-if value="{{s.pop.sold}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 13px; letter-spacing: 0.06em; color: {{brand}}">Sold out</span></sc-if></li>
+    </ul>
+    <div style="height: 40px"></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+      <sc-if value="{{pz.open}}"><a href="Illustrated.dc.html" style="display: flex; align-items: center; justify-content: center; width: 264px; height: 62px; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 20px; font-weight: 700; letter-spacing: 0.06em; box-shadow: 5px 7px 0 rgba(68,66,62,0.34)">ORDER HERE</a></sc-if><sc-if value="{{pz.paused}}"><span style="display: flex; align-items: center; justify-content: center; width: 264px; height: 62px; border-radius: 999px; background: #E3DFD4; color: #8A806E; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; ; text-align: center"><span style="display: flex; flex-direction: column; align-items: center; gap: 3px"><span>ONLINE ORDERS PAUSED</span><span style="font-size: 13px; font-weight: 400; letter-spacing: 0">Please order at the window</span></span></span></sc-if>
+      <sc-if value="{{pz.open}}"><p style="margin: 0; text-align: center; font-size: 14px; color: #6F6454">Pick a pickup time on the next page.<br>Pay at the window.</p></sc-if><sc-if value="{{pz.paused}}"><p style="margin: 0; text-align: center; font-size: 14px; color: {{brand}}">The truck is busy right now.<br>Please order at the window.</p></sc-if>
+    </div>
+
+  </section>
+
+</div>
+</template>
+<template id="tpl-Illustrated" data-props='{"brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="position: relative; width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F1EA; color: #23201C">
+
+  <div style="height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #E3DFD4">
+    <a href="Landing.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2L2 8l6 6"></path><path d="M2 8h16"></path></svg></a>
+    <span style="flex: 1; text-align: center; font-size: 13px; letter-spacing: 0.3em; color: {{brand}}">ORDER</span>
+    <span style="width: 44px; flex: none; text-align: center; font-size: 13px; letter-spacing: 0.08em; color: #6F6454">1/3</span>
+  </div>
+  <div style="display: flex; padding: 0 22px; border-bottom: 1px solid #E3DFD4">
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #23201C; border-bottom: 2px solid {{brand}}; margin-bottom: -1px">1  Dishes</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">2  Pickup</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">3  Confirm</span>
+  </div>
+
+  <div class="scroller" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 22px 22px 112px">
+
+    <nav style="display: flex; gap: 18px; margin-bottom: 24px">
+      <a href="#mains" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Mains</a>
+      <a href="#sides" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Sides</a>
+      <a href="#drinks" style="flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #DCD6C9; font-size: 15px; color: #23201C">Drinks</a>
+    </nav>
+
+    <div style="display: flex; justify-content: flex-start; margin: -10px 0 22px"><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #6F6454; text-align: left"><span style="color: {{brand}}">Allergies?</span> Please ask us at the window before you order. We answer allergy questions in person only.</p></div>
+    <h2 id="mains" style="margin: 4px 0 0; font-size: 22px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Mains</h2>
+    <div style="position: relative; margin-top: 12px; height: 1442px">
+      <div style="position: absolute; left: 189px; top: 0px; width: 160px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Chicken Fried Rice</span><span style="font-size: 14px; color: #6F6454">$12<span style="color: #A09682"> · Combo $15</span></span><span style="margin-top: 3px"><sc-if value="{{m.chicken_fried_rice.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.chicken_fried_rice.inc}}" aria-label="Add Chicken Fried Rice" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.chicken_fried_rice.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.chicken_fried_rice.dec}}" aria-label="One fewer Chicken Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.chicken_fried_rice.qty}}</span><button type="button" onClick="{{m.chicken_fried_rice.inc}}" aria-label="One more Chicken Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.chicken_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 189px; top: 97px; width: 170px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Beef Fried Rice</span><span style="font-size: 14px; color: #6F6454">$13<span style="color: #A09682"> · Combo $16</span></span><span style="margin-top: 3px"><sc-if value="{{m.beef_fried_rice.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.beef_fried_rice.inc}}" aria-label="Add Beef Fried Rice" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.beef_fried_rice.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.beef_fried_rice.dec}}" aria-label="One fewer Beef Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.beef_fried_rice.qty}}</span><button type="button" onClick="{{m.beef_fried_rice.inc}}" aria-label="One more Beef Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.beef_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 189px; top: 194px; width: 154px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Egg Fried Rice</span><span style="font-size: 14px; color: #6F6454">$7</span><span style="margin-top: 3px"><sc-if value="{{m.egg_fried_rice.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.egg_fried_rice.inc}}" aria-label="Add Egg Fried Rice" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.egg_fried_rice.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.egg_fried_rice.dec}}" aria-label="One fewer Egg Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.egg_fried_rice.qty}}</span><button type="button" onClick="{{m.egg_fried_rice.inc}}" aria-label="One more Egg Fried Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.egg_fried_rice.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/friedrice.png" alt="" style="position: absolute; left: 6px; top: 104px; display: block; width: 161px; height: 99px; transform: rotate(-6deg); opacity: 1; object-fit: cover; object-position: 100% 50%">
+      <div style="position: absolute; left: 14px; top: 327px; width: 168px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Chicken Yaki Udon</span><span style="font-size: 14px; color: #6F6454">$12<span style="color: #A09682"> · Combo $15</span></span><span style="margin-top: 3px"><sc-if value="{{m.chicken_yaki_udon.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.chicken_yaki_udon.inc}}" aria-label="Add Chicken Yaki Udon" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.chicken_yaki_udon.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.chicken_yaki_udon.dec}}" aria-label="One fewer Chicken Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.chicken_yaki_udon.qty}}</span><button type="button" onClick="{{m.chicken_yaki_udon.inc}}" aria-label="One more Chicken Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.chicken_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 12px; top: 424px; width: 154px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Beef Yaki Udon</span><span style="font-size: 14px; color: #6F6454">$13<span style="color: #A09682"> · Combo $16</span></span><span style="margin-top: 3px"><sc-if value="{{m.beef_yaki_udon.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.beef_yaki_udon.inc}}" aria-label="Add Beef Yaki Udon" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.beef_yaki_udon.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.beef_yaki_udon.dec}}" aria-label="One fewer Beef Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.beef_yaki_udon.qty}}</span><button type="button" onClick="{{m.beef_yaki_udon.inc}}" aria-label="One more Beef Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.beef_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 14px; top: 521px; width: 164px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Vegetable Yaki Udon</span><span style="font-size: 14px; color: #6F6454">$9</span><span style="margin-top: 3px"><sc-if value="{{m.vegetable_yaki_udon.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.vegetable_yaki_udon.inc}}" aria-label="Add Vegetable Yaki Udon" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.vegetable_yaki_udon.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.vegetable_yaki_udon.dec}}" aria-label="One fewer Vegetable Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.vegetable_yaki_udon.qty}}</span><button type="button" onClick="{{m.vegetable_yaki_udon.inc}}" aria-label="One more Vegetable Yaki Udon" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.vegetable_yaki_udon.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/yakiudon.png" alt="" style="position: absolute; left: 176px; top: 429px; display: block; width: 170px; height: auto; transform: rotate(5deg)">
+      <div style="position: absolute; left: 186px; top: 649px; width: 168px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Fried Chicken Poke</span><span style="font-size: 14px; color: #6F6454">$12<span style="color: #A09682"> · Combo $15</span></span><span style="margin-top: 3px"><sc-if value="{{m.fried_chicken_poke.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.fried_chicken_poke.inc}}" aria-label="Add Fried Chicken Poke" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.fried_chicken_poke.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.fried_chicken_poke.dec}}" aria-label="One fewer Fried Chicken Poke" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.fried_chicken_poke.qty}}</span><button type="button" onClick="{{m.fried_chicken_poke.inc}}" aria-label="One more Fried Chicken Poke" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.fried_chicken_poke.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 187px; top: 746px; width: 180px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Fried Shrimp Poke</span><span style="font-size: 14px; color: #6F6454">$12<span style="color: #A09682"> · Combo $15</span></span><span style="margin-top: 3px"><sc-if value="{{m.fried_shrimp_poke.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.fried_shrimp_poke.inc}}" aria-label="Add Fried Shrimp Poke" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.fried_shrimp_poke.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.fried_shrimp_poke.dec}}" aria-label="One fewer Fried Shrimp Poke" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.fried_shrimp_poke.qty}}</span><button type="button" onClick="{{m.fried_shrimp_poke.inc}}" aria-label="One more Fried Shrimp Poke" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.fried_shrimp_poke.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/poke.png" alt="" style="position: absolute; left: 0px; top: 681px; display: block; width: 150px; height: auto; transform: rotate(4deg)">
+      <div style="position: absolute; left: 12px; top: 858px; width: 164px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Chicken Katsu Curry</span><span style="font-size: 14px; color: #6F6454">$13</span><span style="margin-top: 3px"><sc-if value="{{m.chicken_katsu_curry.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.chicken_katsu_curry.inc}}" aria-label="Add Chicken Katsu Curry" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.chicken_katsu_curry.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.chicken_katsu_curry.dec}}" aria-label="One fewer Chicken Katsu Curry" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.chicken_katsu_curry.qty}}</span><button type="button" onClick="{{m.chicken_katsu_curry.inc}}" aria-label="One more Chicken Katsu Curry" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.chicken_katsu_curry.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 12px; top: 955px; width: 148px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Fried Shrimp Curry</span><span style="font-size: 14px; color: #6F6454">$13</span><span style="margin-top: 3px"><sc-if value="{{m.fried_shrimp_curry.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.fried_shrimp_curry.inc}}" aria-label="Add Fried Shrimp Curry" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.fried_shrimp_curry.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.fried_shrimp_curry.dec}}" aria-label="One fewer Fried Shrimp Curry" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.fried_shrimp_curry.qty}}</span><button type="button" onClick="{{m.fried_shrimp_curry.inc}}" aria-label="One more Fried Shrimp Curry" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.fried_shrimp_curry.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/curry.png" alt="" style="position: absolute; left: 171px; top: 905px; display: block; width: 172px; height: auto; transform: rotate(-4deg)">
+      <img src="assets/illust/beefstew.png" alt="" style="position: absolute; left: 7px; top: 1100px; display: block; width: 142px; height: auto; transform: rotate(-5deg)">
+      <div style="position: absolute; left: 14px; top: 1208px; width: 162px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Beef Stew with Rice</span><span style="font-size: 14px; color: #6F6454">$13</span><span style="margin-top: 3px"><sc-if value="{{m.beef_stew_with_rice.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.beef_stew_with_rice.inc}}" aria-label="Add Beef Stew with Rice" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.beef_stew_with_rice.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.beef_stew_with_rice.dec}}" aria-label="One fewer Beef Stew with Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.beef_stew_with_rice.qty}}</span><button type="button" onClick="{{m.beef_stew_with_rice.inc}}" aria-label="One more Beef Stew with Rice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.beef_stew_with_rice.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/porkbelly.png" alt="" style="position: absolute; left: 197px; top: 1127px; display: block; width: 136px; height: auto; transform: rotate(6deg)">
+      <div style="position: absolute; left: 211px; top: 1234px; width: 154px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Braised Pork Belly</span><span style="font-size: 14px; color: #6F6454">$13</span><span style="margin-top: 3px"><sc-if value="{{m.braised_pork_belly.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.braised_pork_belly.inc}}" aria-label="Add Braised Pork Belly" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.braised_pork_belly.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.braised_pork_belly.dec}}" aria-label="One fewer Braised Pork Belly" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.braised_pork_belly.qty}}</span><button type="button" onClick="{{m.braised_pork_belly.inc}}" aria-label="One more Braised Pork Belly" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.braised_pork_belly.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 29px; top: 1371px; width: 186px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Chicken Katsu Don</span><span style="font-size: 14px; color: #6F6454">$10</span><span style="margin-top: 3px"><span style="align-self: flex-start; padding: 3px 7px; border: 1px solid {{brand}}; border-radius: 3px; font-size: 11px; letter-spacing: 0.06em; color: {{brand}}">NO PRE-ORDER</span></span></div>
+      <img src="assets/illust/katsudon.png" alt="" style="position: absolute; left: 195px; top: 1357px; display: block; width: 126px; height: 96px; transform: rotate(4deg)">
+    </div>
+    <h2 id="sides" style="margin: 54px 0 0; font-size: 22px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Sides</h2>
+    <div style="position: relative; margin-top: 16px; height: 808px">
+      <img src="assets/illust/takoyaki.png" alt="" style="position: absolute; left: 8px; top: 17px; display: block; width: 150px; height: auto; transform: rotate(5deg)">
+      <div style="position: absolute; left: 36px; top: 102px; width: 158px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Takoyaki</span><span style="font-size: 14px; color: #6F6454">$6</span><span style="margin-top: 3px"><sc-if value="{{m.takoyaki.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.takoyaki.inc}}" aria-label="Add Takoyaki" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.takoyaki.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.takoyaki.dec}}" aria-label="One fewer Takoyaki" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.takoyaki.qty}}</span><button type="button" onClick="{{m.takoyaki.inc}}" aria-label="One more Takoyaki" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.takoyaki.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/karaage.png" alt="" style="position: absolute; left: 192px; top: 30px; display: block; width: 146px; height: auto; transform: rotate(-6deg)">
+      <div style="position: absolute; left: 204px; top: 119px; width: 164px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Japanese Fried Chicken</span><span style="font-size: 14px; color: #6F6454">$7</span><span style="margin-top: 3px"><sc-if value="{{m.japanese_fried_chicken.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.japanese_fried_chicken.inc}}" aria-label="Add Japanese Fried Chicken" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.japanese_fried_chicken.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.japanese_fried_chicken.dec}}" aria-label="One fewer Japanese Fried Chicken" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.japanese_fried_chicken.qty}}</span><button type="button" onClick="{{m.japanese_fried_chicken.inc}}" aria-label="One more Japanese Fried Chicken" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.japanese_fried_chicken.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 176px; top: 260px; width: 170px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Shrimp Tempura Roll</span><span style="font-size: 14px; color: #6F6454">$6</span><span style="margin-top: 3px"><sc-if value="{{m.shrimp_tempura_roll.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.shrimp_tempura_roll.inc}}" aria-label="Add Shrimp Tempura Roll" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.shrimp_tempura_roll.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.shrimp_tempura_roll.dec}}" aria-label="One fewer Shrimp Tempura Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.shrimp_tempura_roll.qty}}</span><button type="button" onClick="{{m.shrimp_tempura_roll.inc}}" aria-label="One more Shrimp Tempura Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.shrimp_tempura_roll.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 173px; top: 357px; width: 176px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Shrimp Tempura Hand Roll</span><span style="font-size: 14px; color: #6F6454">$3</span><span style="margin-top: 3px"><sc-if value="{{m.shrimp_tempura_hand_roll.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.shrimp_tempura_hand_roll.inc}}" aria-label="Add Shrimp Tempura Hand Roll" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.shrimp_tempura_hand_roll.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.shrimp_tempura_hand_roll.dec}}" aria-label="One fewer Shrimp Tempura Hand Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.shrimp_tempura_hand_roll.qty}}</span><button type="button" onClick="{{m.shrimp_tempura_hand_roll.inc}}" aria-label="One more Shrimp Tempura Hand Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.shrimp_tempura_hand_roll.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/tempuraroll.png" alt="" style="position: absolute; left: 1px; top: 315px; display: block; width: 158px; height: auto; transform: rotate(-4deg)">
+      <img src="assets/illust/dumpling.png" alt="" style="position: absolute; left: 0px; top: 504px; display: block; width: 150px; height: auto; transform: rotate(-3deg)">
+      <div style="position: absolute; left: 24px; top: 592px; width: 166px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Beef Dumpling</span><span style="font-size: 14px; color: #6F6454">$6</span><span style="margin-top: 3px"><sc-if value="{{m.beef_dumpling.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.beef_dumpling.inc}}" aria-label="Add Beef Dumpling" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.beef_dumpling.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.beef_dumpling.dec}}" aria-label="One fewer Beef Dumpling" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.beef_dumpling.qty}}</span><button type="button" onClick="{{m.beef_dumpling.inc}}" aria-label="One more Beef Dumpling" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.beef_dumpling.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <img src="assets/illust/springroll.png" alt="" style="position: absolute; left: 194px; top: 529px; display: block; width: 140px; height: auto; transform: rotate(7deg)">
+      <div style="position: absolute; left: 190px; top: 612px; width: 156px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Vegetable Spring Roll</span><span style="font-size: 14px; color: #6F6454">$3.50</span><span style="margin-top: 3px"><sc-if value="{{m.vegetable_spring_roll.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.vegetable_spring_roll.inc}}" aria-label="Add Vegetable Spring Roll" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.vegetable_spring_roll.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.vegetable_spring_roll.dec}}" aria-label="One fewer Vegetable Spring Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.vegetable_spring_roll.qty}}</span><button type="button" onClick="{{m.vegetable_spring_roll.inc}}" aria-label="One more Vegetable Spring Roll" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.vegetable_spring_roll.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 118px; top: 734px; width: 214px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Sesame Ball</span><span style="font-size: 14px; color: #6F6454">$3.50</span><span style="margin-top: 3px"><sc-if value="{{m.sesame_ball.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.sesame_ball.inc}}" aria-label="Add Sesame Ball" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.sesame_ball.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.sesame_ball.dec}}" aria-label="One fewer Sesame Ball" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.sesame_ball.qty}}</span><button type="button" onClick="{{m.sesame_ball.inc}}" aria-label="One more Sesame Ball" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.sesame_ball.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+    </div>
+    <h2 id="drinks" style="margin: 54px 0 0; font-size: 22px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Drinks</h2>
+    <div style="position: relative; margin-top: 16px; height: 327px">
+      <div style="position: absolute; left: 49px; top: 8px; width: 248px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Juice</span><span style="font-size: 14px; color: #6F6454">$2</span><span style="margin-top: 3px"><sc-if value="{{m.juice.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.juice.inc}}" aria-label="Add Juice" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.juice.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.juice.dec}}" aria-label="One fewer Juice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.juice.qty}}</span><button type="button" onClick="{{m.juice.inc}}" aria-label="One more Juice" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.juice.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 49px; top: 105px; width: 226px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Water</span><span style="font-size: 14px; color: #6F6454">$1.75</span><span style="margin-top: 3px"><sc-if value="{{m.water.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.water.inc}}" aria-label="Add Water" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.water.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.water.dec}}" aria-label="One fewer Water" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.water.qty}}</span><button type="button" onClick="{{m.water.inc}}" aria-label="One more Water" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.water.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      <div style="position: absolute; left: 49px; top: 202px; width: 256px; display: flex; flex-direction: column; gap: 5px"><span style="font-size: 16px; line-height: 1.25">Pop</span><span style="font-size: 14px; color: #6F6454">$1.75</span><span style="margin-top: 3px"><sc-if value="{{m.pop.none}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{m.pop.inc}}" aria-label="Add Pop" style="width: 92px; height: 36px; padding: 0; border: 1px solid {{brand}}; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: {{brand}}; cursor: pointer"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg>Add</button></sc-if><sc-if value="{{m.pop.has}}" hint-placeholder-val="{{false}}"><span style="width: 112px; height: 36px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid {{brand}}; border-radius: 999px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{m.pop.dec}}" aria-label="One fewer Pop" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="flex: 1; text-align: center; font-size: 17px; color: {{brand}}">{{m.pop.qty}}</span><button type="button" onClick="{{m.pop.inc}}" aria-label="One more Pop" style="width: 38px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span></sc-if><sc-if value="{{m.pop.sold}}" hint-placeholder-val="{{false}}"><span aria-label="Sold out" style="width: 92px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #CFC7B6; border-radius: 999px; font-size: 14px; letter-spacing: 0.04em; color: #A09682">Sold out</span></sc-if></span></div>
+      
+    <img src="assets/illust/can.png" alt="" style="position: absolute; left: 199px; top: 90px; display: block; width: 70px; height: auto; transform: rotate(9deg); object-fit: cover; object-position: 100% 50%"></div>
+    <div style="height: 1px; background: #E3DFD4; margin: 0 0 22px"></div>
+    <span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">YOUR ORDER</span>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><p style="margin: 14px 0 0; font-size: 15px; color: #6F6454">Nothing yet — tap Add on a dish.</p></sc-if>
+    <ul style="margin: 10px 0 0; padding: 0; list-style: none">
+      <sc-for list="{{cart}}" as="c" hint-placeholder-count="3">
+        <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; background-image: linear-gradient(to right, transparent 0 3%, #E3DFD4 3% 97%, transparent 97% 100%); background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 1.3">{{c.name}}</span><sc-if value="{{c.sub}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #6F6454">4 spring rolls + a drink</span></sc-if></span><span style="display: flex; align-items: center; height: 36px; border: 1px solid #CFC7B6; border-radius: 7px; background: #FBFAF5; overflow: hidden"><button type="button" onClick="{{c.dec}}" aria-label="One fewer" style="width: 36px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button><span style="width: 30px; text-align: center; font-size: 16px; color: {{brand}}">{{c.qty}}</span><button type="button" onClick="{{c.inc}}" aria-label="One more" style="width: 36px; height: 34px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button></span><span style="width: 62px; text-align: right; font-size: 15px">{{c.total}}</span></li>
+      </sc-for>
+    </ul>
+    <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 6px"><span style="font-size: 13px; letter-spacing: 0.18em; color: #6F6454">TOTAL · {{count}}</span><span style="font-size: 24px">{{total}}</span></div>
+    <p style="margin: 0; font-size: 14px; color: #6F6454">Pay at the window. Nothing is charged now.</p>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; box-sizing: border-box; padding: 22px 22px 22px; background: linear-gradient(to bottom, rgba(243,241,234,0) 0%, #F3F1EA 28%)">
+    <sc-if value="{{hasItems}}" hint-placeholder-val="{{true}}"><sc-if value="{{pz.open}}"><a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; height: 64px; padding: 0 22px 0 26px; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 18px; font-weight: 700; letter-spacing: 0.05em; box-shadow: 5px 7px 0 rgba(68,66,62,0.34)"><span>PICKUP TIME</span><span style="display: flex; align-items: center; gap: 10px">{{total}}<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#16220B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 1l6 6-6 6"></path><path d="M2 7h18"></path></svg></span></a></sc-if><sc-if value="{{pz.paused}}"><span style="display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; height: 64px; padding: 0 22px 0 26px; border-radius: 999px; background: #E3DFD4; color: #8A806E; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; ; text-align: center">Online orders paused · order at the window</span></sc-if></sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; border-radius: 999px; background: #E3DFD4; color: #A09682; font-size: 17px">Add a dish to continue</span></sc-if>
+  </div>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+    <div onClick="{{closeSheet}}" style="position: absolute; inset: 0; z-index: 9; background: rgba(35,32,28,0.42)"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="combo-title" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; box-sizing: border-box; padding: 10px 22px 28px; border-radius: 20px 20px 0 0; background: #F3F1EA; box-shadow: 0 -10px 30px rgba(35,32,28,0.18); display: flex; flex-direction: column">
+      <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #D3CCBD"></span>
+      <div style="display: flex; align-items: center; gap: 14px; margin-top: 14px">
+        <span style="width: 64px; height: 64px; flex: none; border-radius: 8px; background: #EDEBE2; border: 1px solid #E1DDD1; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8B2A4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18"></path><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M2 20h20"></path></svg></span>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <h2 id="combo-title" style="margin: 0; font-size: 21px; font-weight: 400; line-height: 1.25">{{sheetName}}</h2>
+          <span style="font-size: 15px; color: #6F6454">{{sheetPrice}}</span>
+        </div>
+        <button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 44px; height: 44px; margin-right: -12px; align-self: flex-start; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l10 10"></path><path d="M13 3L3 13"></path></svg></button>
+      </div>
+      <span style="display: block; margin-top: 22px; font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">HOW MANY OF EACH</span>
+      <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+        <div style="{{singleStyle}}">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px">Just the dish</span><span style="font-size: 15px; color: #6F6454">{{sheetPrice}}</span></span>
+          <span style="flex: none; display: flex; align-items: center; height: 44px; border: 1px solid #CFC7B6; border-radius: 8px; background: #FFFFFF; overflow: hidden">
+            <button type="button" onClick="{{sheetSingleDec}}" aria-label="One fewer single" style="width: 44px; height: 42px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button>
+            <span style="width: 36px; text-align: center; font-size: 18px; line-height: 42px; color: {{brand}}; border-left: 1px solid #CFC7B6; border-right: 1px solid #CFC7B6">{{sheetSingle}}</span>
+            <button type="button" onClick="{{sheetSingleInc}}" aria-label="One more single" style="width: 44px; height: 42px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button>
+          </span>
+        </div>
+        <div style="{{comboStyle}}">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px">Combo <span style="font-size: 15px; color: #6F6454">· {{sheetCombo}}</span></span>
+          <span style="font-size: 14px; line-height: 1.45; color: #6F6454">+ 4 spring rolls and a drink.<br>Tell us your drink at the window.</span></span>
+          <span style="flex: none; display: flex; align-items: center; height: 44px; border: 1px solid #CFC7B6; border-radius: 8px; background: #FFFFFF; overflow: hidden">
+            <button type="button" onClick="{{sheetComboDec}}" aria-label="One fewer combo" style="width: 44px; height: 42px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"></path></svg></button>
+            <span style="width: 36px; text-align: center; font-size: 18px; line-height: 42px; color: {{brand}}; border-left: 1px solid #CFC7B6; border-right: 1px solid #CFC7B6">{{sheetComboQty}}</span>
+            <button type="button" onClick="{{sheetComboInc}}" aria-label="One more combo" style="width: 44px; height: 42px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10"></path><path d="M3 8h10"></path></svg></button>
+          </span>
+        </div>
+      </div>
+      <sc-if value="{{canAdd}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{sheetAdd}}" style="margin-top: 24px; display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; border: 0; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; box-shadow: 5px 7px 0 rgba(68,66,62,0.34)">ADD TO ORDER · {{sheetTotal}}</button></sc-if>
+      <sc-if value="{{cannotAdd}}" hint-placeholder-val="{{false}}"><span style="margin-top: 24px; display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; border-radius: 999px; background: #E3DFD4; color: #A09682; font-size: 17px">Choose at least one</span></sc-if>
+    </div>
+  </sc-if>
+
+</div>
+</template>
+<template id="tpl-Pickup" data-props='{"view":"form","brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="position: relative; width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; background: #F3F1EA; color: #23201C; overflow: hidden; display: flex; flex-direction: column">
+
+  <div style="height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #E3DFD4">
+    <a href="Illustrated.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2L2 8l6 6"></path><path d="M2 8h16"></path></svg></a>
+    <span style="flex: 1; text-align: center; font-size: 13px; letter-spacing: 0.3em; color: {{brand}}">PICKUP</span>
+    <span style="width: 44px; flex: none; text-align: center; font-size: 13px; letter-spacing: 0.08em; color: #6F6454">2/3</span>
+  </div>
+  <div style="display: flex; padding: 0 22px; border-bottom: 1px solid #E3DFD4">
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">1  Dishes</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #23201C; border-bottom: 2px solid {{brand}}; margin-bottom: -1px">2  Pickup</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">3  Confirm</span>
+  </div>
+
+  <div style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 22px 22px 8px; display: flex; flex-direction: column">
+
+    <div style="margin: 0 0 24px">
+      <span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">YOUR ORDER</span>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><p style="margin: 14px 0 0; font-size: 15px; color: #6F6454">No dishes yet.</p></sc-if>
+      <ul style="margin: 14px 0 0; padding: 0; list-style: none">
+        <sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><li style="display: flex; align-items: baseline; gap: 10px; padding: 7px 0; background-image: linear-gradient(to right, transparent 0 3%, #E3DFD4 3% 97%, transparent 97% 100%); background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;"><span style="width: 22px; flex: none; font-size: 15px; color: #6F6454">{{l.qty}}×</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 1.3">{{l.name}}</span><sc-if value="{{l.sub}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #6F6454">4 spring rolls + a drink</span></sc-if></span><span style="font-size: 15px">{{l.total}}</span></li></sc-for>
+      </ul>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; padding-top: 13px"><span style="font-size: 13px; letter-spacing: 0.18em; color: #6F6454">TOTAL</span><span style="font-size: 24px">{{total}}</span></div>
+    </div>
+    <div style="height: 1px; background: #E3DFD4; margin: 0 0 22px; flex: none"></div>
+
+    <div style="margin: 0 0 22px">
+      <span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">PICKUP TIME</span>
+      <button type="button" onClick="{{openSheet}}" style="margin-top: 10px; width: 100%; height: 64px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid {{brand}}; border-radius: 10px; background: #FBFAF5; cursor: pointer"><span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 26px">{{time}}</span><span style="font-size: 14px; color: #6F6454">Today</span></span><span style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: {{brand}}">Change<svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="{{brand}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l6 6 6-6"></path></svg></span></button>
+    </div>
+
+    <div style="margin: 0 0 22px">
+      <label for="given-name" style="display: block; margin-bottom: 8px"><span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">NAME AT THE WINDOW</span></label>
+      <input id="given-name" type="text" placeholder="First name" value="{{name}}" onInput="{{setName}}" style="width: 100%; height: 54px; box-sizing: border-box; padding: 0 14px; font-size: 16px; background: #FBFAF5; border: 1px solid #CFC7B6; border-radius: 9px">
+    </div>
+    <div style="margin: 0 0 22px">
+      <label for="order-note" style="display: block; margin-bottom: 8px"><span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">ANYTHING ELSE</span></label>
+      <input id="order-note" type="text" placeholder="Optional" value="{{note}}" onInput="{{setNote}}" style="width: 100%; height: 54px; box-sizing: border-box; padding: 0 14px; font-size: 16px; background: #FBFAF5; border: 1px solid #CFC7B6; border-radius: 9px">
+    </div>
+
+  </div>
+  <div style="flex: none; padding: 12px 22px 24px; background: #F3F1EA; box-shadow: 0 -8px 16px rgba(243,241,234,0.9)">
+    <button type="button" onClick="{{openNotice}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; height: 64px; border: 0; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; box-shadow: 5px 7px 0 rgba(68,66,62,0.34);">REVIEW ORDER<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="#16220B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 1l6 6-6 6"></path><path d="M2 7h18"></path></svg></button>
+  </div>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+    <div onClick="{{closeSheet}}" style="position: absolute; inset: 0; background: rgba(35,32,28,0.42)"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 22px 28px; border-radius: 20px 20px 0 0; background: #F3F1EA; box-shadow: 0 -10px 30px rgba(35,32,28,0.18); display: flex; flex-direction: column">
+      <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #D3CCBD"></span>
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+        <h2 id="sheet-title" style="margin: 0; font-size: 20px; font-weight: 400; letter-spacing: 0.04em; color: {{brand}}">Pickup time</h2>
+        <button type="button" onClick="{{closeSheet}}" aria-label="Close" style="width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12"></path><path d="M15 3L3 15"></path></svg></button>
+      </div>
+      <p style="margin: 0 0 14px; font-size: 14px; color: #6F6454">Today · 11:00–18:00 · every 10 minutes</p>
+      <div style="position: relative; height: 240px">
+        <div style="position: absolute; left: 0; right: 0; top: 96px; height: 48px; border-radius: 10px; background: #E7E3D6"></div>
+        <div class="wheel" ref="{{wheelRef}}" onScroll="{{onWheel}}" style="position: absolute; inset: 0; box-sizing: border-box; padding: 96px 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 14%, #000 40%, #000 60%, rgba(0,0,0,0.35) 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 14%, #000 40%, #000 60%, rgba(0,0,0,0.35) 86%, transparent 100%)">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="5">
+            <div onClick="{{s.pick}}" style="{{s.rowStyle}}"><span></span><span>{{s.time}}</span><span style="{{s.statusStyle}}">{{s.status}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+      <p style="margin: 14px 0 18px; text-align: center; font-size: 13px; line-height: 1.5; color: #6F6454">You can pick up to one hour from now.<br>Rush-hour times hold fewer orders.</p>
+      <button type="button" onClick="{{confirmTime}}" style="{{setStyle}}">{{setLabel}}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{noticeOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; background: rgba(35,32,28,0.48)"></div>
+    <div role="alertdialog" aria-modal="true" aria-labelledby="pay-title" style="position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); box-sizing: border-box; padding: 30px 24px 24px; border-radius: 16px; background: #F3F1EA; box-shadow: 0 18px 48px rgba(35,32,28,0.28); display: flex; flex-direction: column; align-items: center; text-align: center">
+      <button type="button" onClick="{{closeNotice}}" aria-label="Close" style="position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12"></path><path d="M15 3L3 15"></path></svg></button>
+      <h2 id="pay-title" style="margin: 6px 0 0; font-size: 25px; font-weight: 400; line-height: 1.25">Before you order</h2>
+      <div style="width: 100%; margin-top: 20px; display: flex; flex-direction: column; text-align: left">
+        <div style="display: flex; gap: 14px; padding: 0 0 16px; border-bottom: 1px solid #E3DFD4">
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1.5px solid {{brand}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="{{brand}}" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="2"></rect><circle cx="11" cy="8" r="2.8"></circle></svg></span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 17px">You pay at the window</span>
+            <span style="font-size: 14px; line-height: 1.5; color: #6F6454">Nothing is charged online. Prices shown are cash prices &mdash; card and e-pay cost a little more.</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 14px; padding: 16px 0 0">
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1.5px solid {{brand}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="{{brand}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8.5"></circle><path d="M10 5v5l3.2 2"></path></svg></span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 17px">Pick up by <strong style="font-weight: 700">{{holdUntil}}</strong></span>
+            <span style="font-size: 14px; line-height: 1.5; color: #6F6454">We hold each order for 10 minutes after its pickup time.</span>
+          </div>
+        </div>
+      </div>
+      <a href="Done.dc.html" style="margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; height: 58px; border: 0; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; box-shadow: 5px 7px 0 rgba(68,66,62,0.34);">OK, GOT IT</a>
+    </div>
+  </sc-if>
+
+</div>
+</template>
+<template id="tpl-Done" data-props='{"brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="position: relative; width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; background: #F3F1EA; color: #23201C; overflow: hidden; display: flex; flex-direction: column">
+
+  <div style="height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #E3DFD4">
+    <a href="Pickup.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="#23201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2L2 8l6 6"></path><path d="M2 8h16"></path></svg></a>
+    <span style="flex: 1; text-align: center; font-size: 13px; letter-spacing: 0.3em; color: {{brand}}">CONFIRM</span>
+    <span style="width: 44px; flex: none; text-align: center; font-size: 13px; letter-spacing: 0.08em; color: #6F6454">3/3</span>
+  </div>
+  <div style="display: flex; padding: 0 22px; border-bottom: 1px solid #E3DFD4">
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">1  Dishes</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #A09682">2  Pickup</span>
+    <span style="flex: 1; height: 47px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #23201C; border-bottom: 2px solid {{brand}}; margin-bottom: -1px">3  Confirm</span>
+  </div>
+
+  <div style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 22px 22px 8px; display: flex; flex-direction: column">
+
+    <div style="margin: 0 0 22px">
+      <div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">PICKUP</span><a href="Pickup.dc.html" style="font-size: 14px; color: {{brand}}; border-bottom: 1px solid {{brand}}; padding-bottom: 1px">Change</a></div>
+      <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 6px"><span style="font-size: 48px; line-height: 1.1">{{time}}</span><span style="font-size: 15px; color: #6F6454">Today</span></div>
+      <p style="margin: 2px 0 0; font-size: 14px; color: #6F6454">In front of Robarts Library · 130 St. George St.</p>
+      <p style="margin: 6px 0 0; font-size: 14px; color: {{brand}}">Held until {{holdUntil}} &mdash; 10 minutes after pickup.</p>
+    </div>
+    <div style="height: 1px; background: #E3DFD4; margin: 0 0 20px; flex: none"></div>
+
+    <div style="margin: 0 0 20px">
+      <div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">YOUR ORDER</span><a href="Illustrated.dc.html" style="font-size: 14px; color: {{brand}}; border-bottom: 1px solid {{brand}}; padding-bottom: 1px">Change</a></div>
+      <ul style="margin: 12px 0 0; padding: 0; list-style: none">
+        <sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><li style="display: flex; align-items: center; gap: 14px; padding: 11px 0; background-image: linear-gradient(to right, transparent 0 3%, #E3DFD4 3% 97%, transparent 97% 100%); background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;"><span style="width: 34px; height: 34px; flex: none; box-sizing: border-box; border: 1px solid {{brand}}; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; color: {{brand}}">{{l.qty}}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; line-height: 1.3">{{l.name}}</span><sc-if value="{{l.sub}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #6F6454">4 spring rolls + a drink</span></sc-if></span><span style="font-size: 16px; color: #6F6454">{{l.total}}</span></li></sc-for>
+      </ul>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; padding-top: 14px"><span style="font-size: 13px; letter-spacing: 0.18em; color: #6F6454">TOTAL · {{count}}</span><span style="font-size: 26px">{{total}}</span></div>
+    </div>
+    <div style="height: 1px; background: #E3DFD4; margin: 0 0 6px; flex: none"></div>
+
+    <div style="margin: 0 0 20px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; background-image: linear-gradient(to right, transparent 0 3%, #E3DFD4 3% 97%, transparent 97% 100%); background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;"><span style="font-size: 14px; color: #6F6454">Name at the window</span><span style="font-size: 16px; text-align: right">{{nameShown}}</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; background-image: linear-gradient(to right, transparent 0 3%, #E3DFD4 3% 97%, transparent 97% 100%); background-size: 100% 1px; background-position: 0 100%; background-repeat: no-repeat;"><span style="font-size: 14px; color: #6F6454">Note</span><span style="font-size: 16px; text-align: right">{{noteShown}}</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; "><span style="font-size: 14px; color: #6F6454">Payment</span><span style="font-size: 16px; text-align: right">At the window</span></div>
+    </div>
+
+  </div>
+  <div style="flex: none; padding: 12px 22px 24px; background: #F3F1EA; box-shadow: 0 -8px 16px rgba(243,241,234,0.9)">
+    <sc-if value="{{pz.open}}"><a href="Placed.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; height: 64px; border: 0; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; box-shadow: 5px 7px 0 rgba(68,66,62,0.34);">PLACE ORDER</a></sc-if><sc-if value="{{pz.paused}}"><span style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; height: 64px; border: 0; border-radius: 999px; background: #E3DFD4; color: #8A806E; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; ; text-align: center">Online orders paused · order at the window</span></sc-if>
+  </div>
+
+</div>
+</template>
+<template id="tpl-Placed" data-props='{"brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="position: relative; width: 100%; max-width: 480px; margin: 0 auto; min-height: calc(100dvh - 40px); box-sizing: border-box; background: #F3F1EA; color: #23201C; overflow: visible; display: flex; flex-direction: column">
+
+  <div style="flex: 1; box-sizing: border-box; padding: 22px 22px 30px; display: flex; flex-direction: column; align-items: center">
+    <img src="assets/wordmark.png" alt="The Red Truck" style="display: block; width: 190px; height: 40px; object-fit: contain">
+    <span style="margin-top: 30px; width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid {{brand}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="{{brand}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5l6 6L20 2"></path></svg></span>
+    <h1 style="margin: 14px 0 0; font-size: 26px; font-weight: 400">Order placed</h1>
+    <span style="margin-top: 28px; font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">ORDER NUMBER</span>
+    <div style="margin-top: 12px; display: flex; gap: 8px" aria-label="Order number {{code}}">
+        <span style="width: 54px; height: 70px; box-sizing: border-box; border: 1px solid #CFC7B6; border-radius: 9px; background: #FBFAF5; display: flex; align-items: center; justify-content: center; font-family: 'Times New Roman', Times, serif; font-size: 42px; color: #23201C">{{c0}}</span>
+        <span style="width: 54px; height: 70px; box-sizing: border-box; border: 1px solid #CFC7B6; border-radius: 9px; background: #FBFAF5; display: flex; align-items: center; justify-content: center; font-family: 'Times New Roman', Times, serif; font-size: 42px; color: #23201C">{{c1}}</span>
+        <span style="width: 54px; height: 70px; box-sizing: border-box; border: 1px solid #CFC7B6; border-radius: 9px; background: #FBFAF5; display: flex; align-items: center; justify-content: center; font-family: 'Times New Roman', Times, serif; font-size: 42px; color: #23201C">{{c2}}</span>
+        <span style="width: 54px; height: 70px; box-sizing: border-box; border: 1px solid #CFC7B6; border-radius: 9px; background: #FBFAF5; display: flex; align-items: center; justify-content: center; font-family: 'Times New Roman', Times, serif; font-size: 42px; color: #23201C">{{c3}}</span>
+        <span style="width: 54px; height: 70px; box-sizing: border-box; border: 1px solid #CFC7B6; border-radius: 9px; background: #FBFAF5; display: flex; align-items: center; justify-content: center; font-family: 'Times New Roman', Times, serif; font-size: 42px; color: #23201C">{{c4}}</span>
+    </div>
+    <p style="margin: 12px 0 0; font-size: 15px; color: #6F6454">Show this at the window.</p>
+    <div style="width: 100%; height: 1px; background: #E3DFD4; margin: 28px 0 22px"></div>
+    <div style="width: 100%; display: flex; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; letter-spacing: 0.26em; color: {{brand}}">PICKUP</span><span style="font-size: 44px; line-height: 1.1">{{time}}</span></div>
+      <span style="padding-bottom: 8px; text-align: right; font-size: 14px; line-height: 1.45; color: #6F6454">Today<br>Robarts Library</span>
+    </div>
+    <p style="width: 100%; margin: 8px 0 0; font-size: 14px; color: {{brand}}">Held until {{holdUntil}}. After that we can&#39;t keep it.</p>
+    <ul style="width: 100%; margin: 18px 0 0; padding: 0; list-style: none">
+      <sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><li style="display: flex; gap: 10px; padding: 6px 0; font-size: 15px"><span style="width: 22px; color: #6F6454">{{l.qty}}×</span><span style="flex: 1">{{l.name}}</span></li></sc-for>
+    </ul>
+    <div style="margin-top: auto; width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1px solid {{brand}}; border-radius: 10px; display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 15px">Pay at the window</span><span style="font-size: 22px">{{total}}<span style="font-size: 13px; color: #6F6454"> cash</span></span></div>
+    <a href="Landing.dc.html" onClick="{{newOrder}}" style="margin-top: 18px; font-size: 14px; color: #6F6454; border-bottom: 1px solid #CFC7B6; padding-bottom: 1px">Back to home</a>
+  </div>
+
+</div>
+</template>
+<template id="tpl-KitchenList" data-props='{"brand":"#B4442F"}'>
+<div style="width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; background: #FFFFFF; color: #1F1F1F; display: flex; flex-direction: column; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+
+  <header style="padding: 22px 20px 6px; display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-size: 20px; font-weight: 600">Kitchen</span>
+    <span style="font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums">{{now}}</span>
+  </header>
+  <div style="padding: 0 20px 12px; font-size: 13px; color: #9A9A9A">{{summary}}</div>
+
+  <div style="margin: 0 20px 12px; padding: 9px 10px 9px 14px; border-radius: 9px; border: 1px solid {{pz.border}}; background: {{pz.bg}}; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600">Online orders · <span style="color: {{pz.ink}}">{{pz.label}}</span></span><span style="font-size: 12px; color: #8A8A8A">{{pz.hint}}</span></span>
+    <button type="button" onClick="{{pz.toggle}}" style="flex: none; border: 0; border-radius: 7px; padding: 8px 14px; background: {{pz.btnBg}}; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer">{{pz.action}}</button>
+  </div>
+
+  <nav style="margin: 0 20px 12px; display: flex; padding: 3px; border-radius: 9px; background: #F3F3F3">
+    <span style="flex: 1; padding: 7px 0; border-radius: 7px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.08); text-align: center; font-size: 13px; font-weight: 600">Next hour</span>
+    <a href="KitchenHistory.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">All orders</a>
+    <a href="KitchenSoldOut.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">Sold out</a>
+  </nav>
+
+  <div style="margin: 0 20px; padding: 8px 0; border-bottom: 1px solid #EDEDED; display: flex; gap: 12px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: #A8A8A8">
+    <span style="width: 46px">TIME</span>
+    <span style="width: 70px">NO.</span>
+    <span style="flex: 1">ORDER</span>
+  </div>
+
+  <div class="klist" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 20px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+      <button type="button" onClick="{{r.tap}}" style="position: relative; width: 100%; box-sizing: border-box; overflow: hidden; border: 0; border-bottom: 1px solid #F2F2F2; background: transparent; text-align: left; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: {{r.pad}}; max-height: {{r.maxH}}; opacity: {{r.opacity}}; transition: {{r.rowTrans}}; -webkit-tap-highlight-color: transparent; touch-action: manipulation">
+        <span style="width: 46px; font-size: 16px; font-weight: 500; line-height: 1.35; font-variant-numeric: tabular-nums; color: {{r.ink}}">{{r.time}}</span>
+        <span style="width: 70px; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: 0.04em; color: {{r.codeInk}}">{{r.code}}</span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.4; color: {{r.ink}}">
+          <sc-for list="{{r.items}}" as="it" hint-placeholder-count="2"><span>{{it}}</span></sc-for>
+          <sc-if value="{{r.hasNote}}" hint-placeholder-val="false"><span style="font-size: 13px; color: {{r.noteInk}}">{{r.note}}</span></sc-if>
+        </span>
+        <span aria-hidden="true" style="position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; background: #1F1F1F; width: {{r.lineW}}; transition: {{r.lineTrans}}"></span>
+      </button>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="false"><p style="margin: 40px 0 0; text-align: center; font-size: 15px; color: #A8A8A8">Nothing due in the next hour</p></sc-if>
+    <sc-if value="{{hasLater}}" hint-placeholder-val="false"><a href="KitchenHistory.dc.html" style="display: block; padding: 14px 0; text-align: center; font-size: 13px; color: #8A8A8A">{{laterLabel}}</a></sc-if>
+  </div>
+
+  <div style="padding: 12px 20px 18px; border-top: 1px solid #F2F2F2; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #A8A8A8">
+    <span>Double-tap an order once it is handed over</span>
+    <sc-if value="{{canUndo}}" hint-placeholder-val="false"><button type="button" onClick="{{undo}}" style="border: 0; background: transparent; padding: 4px 0 4px 12px; font-size: 13px; font-weight: 600; color: #1F1F1F; cursor: pointer">Undo</button></sc-if>
+  </div>
+
+</div>
+</template>
+<template id="tpl-KitchenHistory" data-props='{"brand":"#B4442F"}'>
+<div style="width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; background: #FFFFFF; color: #1F1F1F; display: flex; flex-direction: column; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+
+  <header style="padding: 22px 20px 6px; display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-size: 20px; font-weight: 600">Kitchen</span>
+    <span style="font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums">{{now}}</span>
+  </header>
+  <div style="padding: 0 20px 12px; font-size: 13px; color: #9A9A9A">{{summary}}</div>
+
+  <div style="margin: 0 20px 12px; padding: 9px 10px 9px 14px; border-radius: 9px; border: 1px solid {{pz.border}}; background: {{pz.bg}}; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600">Online orders · <span style="color: {{pz.ink}}">{{pz.label}}</span></span><span style="font-size: 12px; color: #8A8A8A">{{pz.hint}}</span></span>
+    <button type="button" onClick="{{pz.toggle}}" style="flex: none; border: 0; border-radius: 7px; padding: 8px 14px; background: {{pz.btnBg}}; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer">{{pz.action}}</button>
+  </div>
+
+  <nav style="margin: 0 20px 12px; display: flex; padding: 3px; border-radius: 9px; background: #F3F3F3">
+    <a href="KitchenList.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">Next hour</a>
+    <span style="flex: 1; padding: 7px 0; border-radius: 7px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.08); text-align: center; font-size: 13px; font-weight: 600">All orders</span>
+    <a href="KitchenSoldOut.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">Sold out</a>
+  </nav>
+
+  <div style="margin: 0 20px 10px; display: flex; gap: 18px; font-size: 13px">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+      <button type="button" onClick="{{f.pick}}" style="border: 0; background: transparent; padding: 4px 0; border-bottom: 2px solid {{f.line}}; font-size: 13px; font-weight: {{f.weight}}; color: {{f.ink}}; cursor: pointer">{{f.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="margin: 0 20px; padding: 8px 0; border-bottom: 1px solid #EDEDED; display: flex; gap: 12px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: #A8A8A8">
+    <span style="width: 46px">TIME</span>
+    <span style="width: 70px">NO.</span>
+    <span style="flex: 1">ORDER</span>
+  </div>
+
+  <div class="klist" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 20px 16px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+      <div>
+        <sc-if value="{{r.isNow}}" hint-placeholder-val="false">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: {{r.brand}}"><span>NOW {{r.time}}</span><span style="flex: 1; height: 1px; background: {{r.brand}}"></span></div>
+        </sc-if>
+        <sc-if value="{{r.isOrder}}" hint-placeholder-val="true">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid #F2F2F2">
+        <span style="width: 46px; font-size: 16px; font-weight: 500; line-height: 1.35; font-variant-numeric: tabular-nums; color: {{r.ink}}">{{r.time}}</span>
+        <span style="width: 70px; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: 0.04em; color: {{r.codeInk}}">{{r.code}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.4; color: {{r.ink}}">
+              <sc-for list="{{r.items}}" as="it" hint-placeholder-count="2"><span>{{it}}</span></sc-for>
+              <sc-if value="{{r.hasNote}}" hint-placeholder-val="false"><span style="font-size: 13px; color: {{r.noteInk}}">{{r.note}}</span></sc-if>
+              <span style="margin-top: 2px; font-size: 12px; font-weight: 500; color: {{r.statusInk}}">{{r.status}}</span>
+            </span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+</div>
+</template>
+<template id="tpl-KitchenSoldOut" data-props='{"brand":"#B4442F"}'>
+<div style="width: 100%; max-width: 480px; margin: 0 auto; height: calc(100dvh - 40px); box-sizing: border-box; background: #FFFFFF; color: #1F1F1F; display: flex; flex-direction: column; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+
+  <header style="padding: 22px 20px 6px; display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-size: 20px; font-weight: 600">Kitchen</span>
+    <span style="font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums">{{now}}</span>
+  </header>
+  <div style="padding: 0 20px 12px; font-size: 13px; color: #9A9A9A">{{summary}}</div>
+
+  <div style="margin: 0 20px 12px; padding: 9px 10px 9px 14px; border-radius: 9px; border: 1px solid {{pz.border}}; background: {{pz.bg}}; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600">Online orders · <span style="color: {{pz.ink}}">{{pz.label}}</span></span><span style="font-size: 12px; color: #8A8A8A">{{pz.hint}}</span></span>
+    <button type="button" onClick="{{pz.toggle}}" style="flex: none; border: 0; border-radius: 7px; padding: 8px 14px; background: {{pz.btnBg}}; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer">{{pz.action}}</button>
+  </div>
+
+  <nav style="margin: 0 20px 12px; display: flex; padding: 3px; border-radius: 9px; background: #F3F3F3">
+    <a href="KitchenList.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">Next hour</a>
+    <a href="KitchenHistory.dc.html" style="flex: 1; padding: 7px 0; border-radius: 7px; text-align: center; font-size: 13px; font-weight: 500; color: #8A8A8A">All orders</a>
+    <span style="flex: 1; padding: 7px 0; border-radius: 7px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.08); text-align: center; font-size: 13px; font-weight: 600">Sold out</span>
+  </nav>
+
+  
+  <div class="klist" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 20px 16px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div>
+        <div style="padding: 14px 0 6px; border-bottom: 1px solid #EDEDED; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: #A8A8A8">{{g.title}}</div>
+        <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+          <button type="button" onClick="{{it.toggle}}" aria-pressed="{{it.pressed}}" style="width: 100%; box-sizing: border-box; padding: 11px 0; border: 0; border-bottom: 1px solid #F2F2F2; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent">
+            <span style="font-size: 15px; color: {{it.ink}}; text-decoration: {{it.strike}}">{{it.name}}</span>
+            <span style="flex: none; min-width: 84px; box-sizing: border-box; padding: 6px 10px; border-radius: 999px; border: 1px solid {{it.pillLine}}; background: {{it.pillBg}}; text-align: center; font-size: 12px; font-weight: 600; color: {{it.pillInk}}">{{it.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="padding: 12px 20px 18px; border-top: 1px solid #F2F2F2; font-size: 13px; line-height: 1.45; color: #A8A8A8">Tap a dish to mark it sold out. It stops showing as orderable on the order page right away. Tap again to bring it back.</div>
+
+</div>
+</template>
+<template id="tpl-Guide" data-props='{"brand":"#B4442F","cta":"#7DAF49"}'>
+<div style="width: 100%; max-width: 480px; margin: 0 auto; min-height: calc(100dvh - 40px); box-sizing: border-box; background: #F3F1EA; color: #23201C; padding: 28px 22px 44px">
+
+  <img src="assets/wordmark.png" alt="The Red Truck" style="display: block; width: 210px; height: 44px; object-fit: contain; object-position: left center">
+  <h1 style="margin: 22px 0 0; font-size: 28px; font-weight: 400; line-height: 1.2">Order ahead,<br>pick up on time.</h1>
+  <p style="margin: 14px 0 0; font-size: 16px; line-height: 1.55; color: #4A443D">A working demo of an order-ahead page for the truck. Students order on their phone, choose a pickup time, and pay at the window. The kitchen sees every order by its pickup time.</p>
+
+  <div style="margin-top: 26px; display: flex; flex-direction: column; gap: 12px">
+    <a href="#go:Landing" style="display: flex; align-items: center; justify-content: space-between; height: 62px; padding: 0 22px 0 24px; border-radius: 999px; background: {{cta}}; color: #16220B; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; box-shadow: 5px 7px 0 rgba(68,66,62,0.34)"><span>CUSTOMER SIDE</span><span aria-hidden="true">&#8594;</span></a>
+    <a href="#go:KitchenList" style="display: flex; align-items: center; justify-content: space-between; height: 62px; padding: 0 22px 0 24px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #23201C; color: #23201C; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; box-sizing: border-box"><span>KITCHEN SIDE</span><span aria-hidden="true">&#8594;</span></a>
+  </div>
+  <p style="margin: 12px 0 0; font-size: 14px; color: #6F6454">Switch sides any time with the bar at the top.</p>
+
+  <h2 style="margin: 38px 0 0; font-size: 13px; font-weight: 400; letter-spacing: 0.24em; color: {{brand}}">TRY THIS</h2>
+  <ol style="margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid #E3DFD4">
+    <sc-for list="{{steps}}" as="st" hint-placeholder-count="5">
+      <li style="display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #E3DFD4">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #23201C; color: #F3F1EA; font-size: 14px; display: flex; align-items: center; justify-content: center">{{st.n}}</span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 16px; font-weight: 700">{{st.title}}</span><span style="font-size: 15px; line-height: 1.5; color: #4A443D">{{st.body}}</span></span>
+      </li>
+    </sc-for>
+  </ol>
+
+  <h2 style="margin: 38px 0 0; font-size: 13px; font-weight: 400; letter-spacing: 0.24em; color: {{brand}}">HOW IT WORKS</h2>
+  <ul style="margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid #E3DFD4">
+    <sc-for list="{{rules}}" as="ru" hint-placeholder-count="6">
+      <li style="padding: 13px 0; border-bottom: 1px solid #E3DFD4; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px">{{ru.title}}</span><span style="font-size: 14px; line-height: 1.5; color: #6F6454">{{ru.why}}</span></li>
+    </sc-for>
+  </ul>
+
+  <h2 style="margin: 38px 0 0; font-size: 13px; font-weight: 400; letter-spacing: 0.24em; color: {{brand}}">ABOUT THIS DEMO</h2>
+  <p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #4A443D">The clock is fixed at 12:28 so the kitchen always has orders to show. Everything stays on this phone: no order is sent to the truck and nothing is charged.</p>
+  <button type="button" onClick="{{reset}}" style="margin-top: 16px; padding: 10px 18px; border: 1px solid #CFC7B6; border-radius: 999px; background: #FBFAF5; font-size: 15px; cursor: pointer">{{resetLabel}}</button>
+
+</div>
+
+</template>
+<script>
+const SCREENS = {};
+// Tiny stand-in for the canvas runtime: {{holes}}, <sc-if>, <sc-for>, onX handlers, ref, links.
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(p) {
+    const patch = typeof p === 'function' ? p(this.state, this.props) : p;
+    this.state = Object.assign({}, this.state, patch);
+    if (this.__rerender) this.__rerender();
+  }
+}
+const HOLE = /\{\{\s*([\w.$]+)\s*\}\}/g;
+const ONLY = /^\{\{\s*([\w.$]+)\s*\}\}$/;
+function look(path, scope) {
+  const parts = path.split('.');
+  let v = scope;
+  for (const p of parts) { if (v == null) return undefined; v = v[p]; }
+  return v;
+}
+function fill(str, scope) {
+  return str.replace(HOLE, (_, p) => { const v = look(p, scope); return v == null ? '' : String(v); });
+}
+function bind(el) {
+  el.__bound = el.__bound || {};
+  for (const type in (el.__h || {})) {
+    if (el.__bound[type]) continue;
+    el.__bound[type] = true;
+    el.addEventListener(type, (e) => { const f = el.__h && el.__h[type]; if (f) f(e); });
+  }
+}
+function build(node, scope, out) {
+  if (node.nodeType === 3) { out.push(document.createTextNode(fill(node.data, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-if') {
+    const m = ONLY.exec(node.getAttribute('value') || '');
+    if (m && look(m[1], scope)) node.childNodes.forEach((c) => build(c, scope, out));
+    return;
+  }
+  if (tag === 'sc-for') {
+    const m = ONLY.exec(node.getAttribute('list') || '');
+    const list = (m && look(m[1], scope)) || [];
+    const as = node.getAttribute('as') || 'item';
+    list.forEach((item, i) => {
+      const inner = Object.create(scope); inner[as] = item; inner.index = i;
+      node.childNodes.forEach((c) => build(c, inner, out));
+    });
+    return;
+  }
+  const el = document.createElementNS(node.namespaceURI, tag);
+  for (const a of Array.from(node.attributes)) {
+    const name = a.name, val = a.value;
+    if (name.startsWith('hint-')) continue;
+    const only = ONLY.exec(val);
+    if (/^on[a-z]+$/i.test(name) && only) {
+      const f = look(only[1], scope);
+      if (typeof f === 'function') { el.__h = el.__h || {}; el.__h[name.slice(2).toLowerCase()] = f; }
+      continue;
+    }
+    if (name === 'ref' && only) {
+      const f = look(only[1], scope);
+      if (typeof f === 'function') { el.__ref = f; el.setAttribute('data-ref', ''); }
+      continue;
+    }
+    if (only) {
+      const v = look(only[1], scope);
+      if (v === false || v == null) continue;
+      el.setAttribute(name, v === true ? '' : String(v));
+      continue;
+    }
+    el.setAttribute(name, fill(val, scope));
+  }
+  const kids = node.localName === 'template' ? node.content.childNodes : node.childNodes;
+  kids.forEach((c) => build(c, scope, el.childNodes.length >= 0 ? { push: (n) => el.appendChild(n) } : null));
+  bind(el);
+  out.push(el);
+}
+function morphKids(parent, fresh) {
+  const old = Array.from(parent.childNodes);
+  fresh.forEach((n, i) => {
+    const o = old[i];
+    if (!o) { parent.appendChild(n); return; }
+    if (o.nodeType !== n.nodeType || (o.nodeType === 1 && (o.localName !== n.localName || o.namespaceURI !== n.namespaceURI))) {
+      parent.replaceChild(n, o); return;
+    }
+    if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; return; }
+    for (const a of Array.from(o.attributes)) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+    for (const a of Array.from(n.attributes)) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+    o.__h = n.__h; o.__ref = n.__ref; bind(o);
+    morphKids(o, Array.from(n.childNodes));
+  });
+  for (let i = fresh.length; i < old.length; i++) parent.removeChild(old[i]);
+}
+let current = null, currentInst = null, cache = {};
+function mount(name) {
+  const tpl = document.getElementById('tpl-' + name);
+  if (!tpl || !SCREENS[name]) return false;
+  const app = document.getElementById('app');
+  const inst = new SCREENS[name](JSON.parse(tpl.dataset.props || '{}'));
+  if (currentInst) currentInst.__dead = true;
+  inst.__dead = false;
+  currentInst = inst;
+  let queued = false;
+  const render = () => {
+    queued = false;
+    if (inst.__dead) return;
+    const vals = inst.renderVals();
+    const out = [];
+    tpl.content.childNodes.forEach((c) => build(c, vals, out));
+    morphKids(app, out);
+    app.querySelectorAll('[data-ref]').forEach((el) => el.__ref && el.__ref(el));
+  };
+  inst.__rerender = () => { if (!queued) { queued = true; queueMicrotask(render); } };
+  app.textContent = '';
+  current = name;
+  render();
+  markBar(name);
+  window.scrollTo(0, 0);
+  return true;
+}
+function go(name, push) {
+  if (!mount(name)) return;
+  if (push) history.pushState({ s: name }, '', '#' + name);
+}
+function start(first) {
+  const want = location.hash.slice(1);
+  go(SCREENS[want] ? want : first, false);
+  history.replaceState({ s: current }, '', '#' + current);
+  window.addEventListener('popstate', (e) => { const s = (e.state && e.state.s) || first; mount(s); });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    const m = /^([\w-]+)\.dc\.html$/.exec(href) || /^#go:([\w-]+)$/.exec(href);
+    if (m) { e.preventDefault(); go(m[1], true); return; }
+    if (href.startsWith('#') && href.length > 1) {
+      e.preventDefault();
+      const t = document.getElementById(href.slice(1));
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+}
+
+
+// ---- demo-only glue: shared stores, pause switch, customer orders reaching the kitchen ----
+const DemoStore = {
+  get(key, fallback) {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(key) || 'null');
+      if (v != null) { return v; }
+    } catch (e) {}
+    const mem = window['__demo_' + key];
+    return mem !== undefined ? mem : fallback;
+  },
+  set(key, value) {
+    window['__demo_' + key] = value;
+    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    try { window.dispatchEvent(new Event(key)); } catch (e) {}
+  }
+};
+
+const DEMO_KEYS = ['redtruck-order', 'redtruck-kitchen', 'redtruck-soldout', 'redtruck-placed', 'redtruck-paused'];
+function resetDemo() {
+  DEMO_KEYS.forEach((k) => {
+    try { window.localStorage.removeItem(k); } catch (e) {}
+    delete window['__demo_' + k];
+  });
+  delete window.__redtruckOrder;
+  delete window.__redtruckKitchen;
+  delete window.__redtruckSoldOut;
+  emptyCartIfNew();
+}
+
+function isPaused() { return DemoStore.get('redtruck-paused', false) === true; }
+
+function pauseVals(brand) {
+  const paused = isPaused();
+  return {
+    open: !paused,
+    paused: paused,
+    label: paused ? 'Paused' : 'Open',
+    hint: paused ? 'Customers order at the window' : 'Customers can order ahead',
+    action: paused ? 'Resume' : 'Pause',
+    bg: paused ? '#FDF1EE' : '#F7F7F7',
+    border: paused ? (brand || '#B4442F') : '#F7F7F7',
+    ink: paused ? (brand || '#B4442F') : '#3E8E3E',
+    btnBg: paused ? (brand || '#B4442F') : '#1F1F1F',
+    toggle: () => DemoStore.set('redtruck-paused', !paused)
+  };
+}
+
+function kMinsOf(t) { const p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+
+// Orders placed on the customer side of this demo, shaped like the kitchen's own list.
+function placedOrders() {
+  const list = DemoStore.get('redtruck-placed', []);
+  return Array.isArray(list) ? list : [];
+}
+
+function recordPlaced(code, order) {
+  if (!order || !Array.isArray(order.lines) || order.lines.length === 0) { return code; }
+  const sig = JSON.stringify([order.lines, order.time, order.note || '', order.name || '']);
+  const list = placedOrders();
+  const last = list[list.length - 1];
+  // Coming back to the confirmation page must not place the same order twice.
+  if (last && last.sig === sig) { return last.code; }
+  const items = order.lines.map((l) => l.qty + '× ' + l.name + (l.combo ? ' Combo' : ''));
+  const noteParts = [];
+  if (order.name) { noteParts.push(order.name); }
+  if (order.note) { noteParts.push(order.note); }
+  list.push({ time: order.time, code: code, items: items, note: noteParts.join(' · '), sig: sig });
+  DemoStore.set('redtruck-placed', list);
+  return code;
+}
+
+function withKitchenOrders(Base) {
+  return class extends Base {
+    kOrders() {
+      const extra = placedOrders().map((o) => ({ time: o.time, code: o.code, items: o.items, note: o.note || undefined }));
+      return super.kOrders().concat(extra).sort((a, b) => kMinsOf(a.time) - kMinsOf(b.time));
+    }
+    renderVals() {
+      return Object.assign(super.renderVals(), { pz: pauseVals(this.props.brand) });
+    }
+  };
+}
+
+function withPause(Base) {
+  return class extends Base {
+    renderVals() {
+      return Object.assign(super.renderVals(), { pz: pauseVals(this.props.brand) });
+    }
+  };
+}
+
+function withPlaced(Base) {
+  return class extends Base {
+    constructor(props) {
+      super(props);
+      this.state.code = recordPlaced(this.state.code, this.state.order);
+    }
+  };
+}
+
+// ---- demo bar ----
+const BAR_GROUP = {
+  Guide: 'Guide',
+  Landing: 'Customer', Illustrated: 'Customer', Pickup: 'Customer', Done: 'Customer', Placed: 'Customer',
+  KitchenList: 'Kitchen', KitchenHistory: 'Kitchen', KitchenSoldOut: 'Kitchen'
+};
+function markBar(name) {
+  const group = BAR_GROUP[name] || '';
+  document.querySelectorAll('#bar [data-tab]').forEach((el) => {
+    el.setAttribute('aria-current', el.getAttribute('data-tab') === group ? 'page' : 'false');
+  });
+}
+
+// Re-draw the open screen when demo state changes elsewhere.
+['redtruck-paused', 'redtruck-placed'].forEach((k) => {
+  window.addEventListener(k, () => { if (currentInst && currentInst.__rerender) { currentInst.__rerender(); } });
+  window.addEventListener('storage', (e) => {
+    if (e.key === k && currentInst && currentInst.__rerender) { currentInst.__rerender(); }
+  });
+});
+
+// The demo starts with an empty cart (the canvas boards show a sample one).
+function emptyCartIfNew() {
+  let stored = null;
+  try { stored = window.localStorage.getItem('redtruck-order'); } catch (e) {}
+  if (stored || window.__redtruckOrder) { return; }
+  const o = { lines: [], time: '12:40', name: '', note: '' };
+  window.__redtruckOrder = o;
+  try { window.localStorage.setItem('redtruck-order', JSON.stringify(o)); } catch (e) {}
+}
+emptyCartIfNew();
+
+SCREENS["Landing"] = (function(){
+
+class Component extends DCLogic {
+  // ---- sold-out list, shared by the kitchen and the order page ----
+  // { menu key: true } for each dish the kitchen marked sold out.
+  loadSoldOut() {
+    let s = null;
+    try { s = JSON.parse(window.localStorage.getItem('redtruck-soldout') || 'null'); } catch (e) { s = null; }
+    if (!s && window.__redtruckSoldOut) { s = window.__redtruckSoldOut; }
+    return (s && typeof s === 'object') ? s : { fried_shrimp_curry: true };
+  }
+
+  saveSoldOut(s) {
+    window.__redtruckSoldOut = s;
+    try { window.localStorage.setItem('redtruck-soldout', JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-soldout')); } catch (e) {}
+    this.setState({ soldOut: s });
+  }
+
+  watchSoldOut() {
+    const sync = () => this.setState({ soldOut: this.loadSoldOut() });
+    window.addEventListener('redtruck-soldout', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-soldout') { sync(); } });
+  }
+
+  constructor(props) {
+    super(props);
+    this.state = { soldOut: this.loadSoldOut() };
+    this.watchSoldOut();
+  }
+
+  renderVals() {
+    const sold = this.state.soldOut;
+    const s = {};
+    ["chicken_fried_rice", "beef_fried_rice", "egg_fried_rice", "chicken_yaki_udon", "beef_yaki_udon", "vegetable_yaki_udon", "fried_chicken_poke", "fried_shrimp_poke", "chicken_katsu_curry", "fried_shrimp_curry", "beef_stew_with_rice", "braised_pork_belly", "chicken_katsu_don", "takoyaki", "japanese_fried_chicken", "beef_dumpling", "shrimp_tempura_roll", "shrimp_tempura_hand_roll", "vegetable_spring_roll", "sesame_ball", "juice", "water", "pop"].forEach((k) => {
+      const off = !!sold[k];
+      s[k] = { sold: off, on: !off, ink: off ? '#A09682' : '#23201C', line: off ? 'line-through' : 'none' };
+    });
+    return {
+      brand: this.props.brand ?? '#B4442F',
+      cta: this.props.cta ?? '#7DAF49',
+      s: s
+    };
+  }
+}
+
+return withPause(Component); })();
+SCREENS["Illustrated"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- the order shared by every screen ----
+  loadOrder() {
+    let o = null;
+    try { o = JSON.parse(window.localStorage.getItem('redtruck-order') || 'null'); } catch (e) { o = null; }
+    if (!o && window.__redtruckOrder) { o = window.__redtruckOrder; }
+    const base = { lines: [{ k: 'chicken_fried_rice', name: 'Chicken Fried Rice', combo: false, unit: 12, qty: 1 }, { k: 'beef_yaki_udon', name: 'Beef Yaki Udon', combo: true, unit: 16, qty: 1 }, { k: 'juice', name: 'Juice', combo: false, unit: 2, qty: 1 }], time: '12:40', name: '', note: '' };
+    const out = Object.assign(base, o || {});
+    if (!Array.isArray(out.lines) || out.lines.some((l) => typeof l.unit !== 'number')) { out.lines = base.lines; }
+    return out;
+  }
+
+  saveOrder(patch) {
+    const o = Object.assign(this.loadOrder(), patch);
+    window.__redtruckOrder = o;
+    try { window.localStorage.setItem('redtruck-order', JSON.stringify(o)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-order')); } catch (e) {}
+    return o;
+  }
+
+  watchOrder() {
+    const sync = () => this.setState({ order: this.loadOrder() });
+    window.addEventListener('redtruck-order', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-order') { sync(); } });
+  }
+
+  orderVals(order) {
+    const money = (n) => '$' + n.toFixed(2);
+    let total = 0;
+    let count = 0;
+    const lines = order.lines.map((l) => {
+      total += l.unit * l.qty;
+      count += l.qty;
+      return { name: l.name + (l.combo ? ' Combo' : ''), sub: !!l.combo, qty: l.qty, total: money(l.unit * l.qty) };
+    });
+    const p = String(order.time).split(':');
+    const hold = Number(p[0]) * 60 + Number(p[1]) + 10;
+    return {
+      lines: lines,
+      empty: lines.length === 0,
+      hasItems: lines.length > 0,
+      count: count + (count === 1 ? ' ITEM' : ' ITEMS'),
+      total: money(total),
+      time: order.time,
+      holdUntil: Math.floor(hold / 60) + ':' + String(hold % 60).padStart(2, '0'),
+      name: order.name,
+      note: order.note,
+      nameShown: order.name || '—',
+      noteShown: order.note || '—'
+    };
+  }
+
+  constructor(props) {
+    super(props);
+    this.menu = [{"k":"chicken_katsu_don","name":"Chicken Katsu Don","price":10.0,"combo":null,"windowOnly":true},{"k":"chicken_fried_rice","name":"Chicken Fried Rice","price":12.0,"combo":15.0,"windowOnly":false},{"k":"chicken_yaki_udon","name":"Chicken Yaki Udon","price":12.0,"combo":15.0,"windowOnly":false},{"k":"beef_fried_rice","name":"Beef Fried Rice","price":13.0,"combo":16.0,"windowOnly":false},{"k":"beef_yaki_udon","name":"Beef Yaki Udon","price":13.0,"combo":16.0,"windowOnly":false},{"k":"fried_chicken_poke","name":"Fried Chicken Poke","price":12.0,"combo":15.0,"windowOnly":false},{"k":"fried_shrimp_poke","name":"Fried Shrimp Poke","price":12.0,"combo":15.0,"windowOnly":false},{"k":"egg_fried_rice","name":"Egg Fried Rice","price":7.0,"combo":null,"windowOnly":false},{"k":"vegetable_yaki_udon","name":"Vegetable Yaki Udon","price":9.0,"combo":null,"windowOnly":false},{"k":"beef_stew_with_rice","name":"Beef Stew with Rice","price":13.0,"combo":null,"windowOnly":false},{"k":"braised_pork_belly","name":"Braised Pork Belly","price":13.0,"combo":null,"windowOnly":false},{"k":"chicken_katsu_curry","name":"Chicken Katsu Curry","price":13.0,"combo":null,"windowOnly":false},{"k":"fried_shrimp_curry","name":"Fried Shrimp Curry","price":13.0,"combo":null,"windowOnly":false},{"k":"takoyaki","name":"Takoyaki","price":6.0,"combo":null,"windowOnly":false},{"k":"japanese_fried_chicken","name":"Japanese Fried Chicken","price":7.0,"combo":null,"windowOnly":false},{"k":"beef_dumpling","name":"Beef Dumpling","price":6.0,"combo":null,"windowOnly":false},{"k":"shrimp_tempura_roll","name":"Shrimp Tempura Roll","price":6.0,"combo":null,"windowOnly":false},{"k":"shrimp_tempura_hand_roll","name":"Shrimp Tempura Hand Roll","price":3.0,"combo":null,"windowOnly":false},{"k":"vegetable_spring_roll","name":"Vegetable Spring Roll","price":3.5,"combo":null,"windowOnly":false},{"k":"sesame_ball","name":"Sesame Ball","price":3.5,"combo":null,"windowOnly":false},{"k":"juice","name":"Juice","price":2.0,"combo":null,"windowOnly":false},{"k":"water","name":"Water","price":1.75,"combo":null,"windowOnly":false},{"k":"pop","name":"Pop","price":1.75,"combo":null,"windowOnly":false}];
+    this.byKey = {};
+    this.menu.forEach((it) => { this.byKey[it.k] = it; });
+    this.state = { order: this.loadOrder(), sheet: null, soldOut: this.loadSoldOut() };
+    this.watchOrder();
+    this.watchSoldOut();
+  }
+
+  // ---- sold-out list, shared by the kitchen and the order page ----
+  // { menu key: true } for each dish the kitchen marked sold out.
+  loadSoldOut() {
+    let s = null;
+    try { s = JSON.parse(window.localStorage.getItem('redtruck-soldout') || 'null'); } catch (e) { s = null; }
+    if (!s && window.__redtruckSoldOut) { s = window.__redtruckSoldOut; }
+    return (s && typeof s === 'object') ? s : { fried_shrimp_curry: true };
+  }
+
+  saveSoldOut(s) {
+    window.__redtruckSoldOut = s;
+    try { window.localStorage.setItem('redtruck-soldout', JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-soldout')); } catch (e) {}
+    this.setState({ soldOut: s });
+  }
+
+  watchSoldOut() {
+    const sync = () => this.setState({ soldOut: this.loadSoldOut() });
+    window.addEventListener('redtruck-soldout', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-soldout') { sync(); } });
+  }
+  copyLines() {
+    return this.state.order.lines.map((l) => Object.assign({}, l));
+  }
+
+  setLines(lines) {
+    this.setState({ order: this.saveOrder({ lines: lines }) });
+  }
+
+  // single and combo of the same dish are separate lines
+  add(lines, k, combo, n) {
+    if (n <= 0) { return lines; }
+    const it = this.byKey[k];
+    const hit = lines.find((l) => l.k === k && !!l.combo === combo);
+    if (hit) { hit.qty += n; }
+    else { lines.push({ k: k, name: it.name, combo: combo, unit: combo ? it.combo : it.price, qty: n }); }
+    return lines;
+  }
+
+  // the dish card's minus takes from the line added last for that dish
+  dropOne(k) {
+    const lines = this.copyLines();
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].k === k) {
+        lines[i].qty -= 1;
+        if (lines[i].qty <= 0) { lines.splice(i, 1); }
+        break;
+      }
+    }
+    this.setLines(lines);
+  }
+
+  bumpLine(i, d) {
+    const lines = this.copyLines();
+    if (d > 0 && this.state.soldOut[lines[i].k]) { return; }
+    lines[i].qty += d;
+    if (lines[i].qty <= 0) { lines.splice(i, 1); }
+    this.setLines(lines);
+  }
+
+  openSheet(k) {
+    this.setState({ sheet: { k: k, single: 1, combo: 0 } });
+  }
+
+  money(n) { return '$' + n.toFixed(2); }
+
+  tag(n) { return '$' + (n % 1 === 0 ? String(n) : n.toFixed(2)); }
+
+  renderVals() {
+    const brand = this.props.brand ?? '#B4442F';
+    const cta = this.props.cta ?? '#7DAF49';
+    const lines = this.state.order.lines;
+
+    const m = {};
+    this.menu.forEach((it) => {
+      const q = lines.filter((l) => l.k === it.k).reduce((s, l) => s + l.qty, 0);
+      const sold = !!this.state.soldOut[it.k];
+      m[it.k] = {
+        qty: q,
+        has: !sold && q > 0,
+        none: !sold && q === 0,
+        sold: sold,
+        inc: () => {
+          if (this.state.soldOut[it.k]) { return; }
+          if (it.combo) { this.openSheet(it.k); }
+          else { this.setLines(this.add(this.copyLines(), it.k, false, 1)); }
+        },
+        dec: () => this.dropOne(it.k)
+      };
+    });
+
+    let total = 0;
+    let count = 0;
+    const cart = lines.map((l, i) => {
+      total += l.unit * l.qty;
+      count += l.qty;
+      return {
+        name: l.name + (l.combo ? ' Combo' : ''),
+        sub: !!l.combo,
+        qty: l.qty,
+        total: this.money(l.unit * l.qty),
+        inc: () => this.bumpLine(i, 1),
+        dec: () => this.bumpLine(i, -1)
+      };
+    });
+
+    const sh = this.state.sheet;
+    const it = sh ? this.byKey[sh.k] : this.menu[1];
+    const ns = sh ? sh.single : 1;
+    const nc = sh ? sh.combo : 0;
+    const card = 'width: 100%; box-sizing: border-box; padding: 14px 14px 14px 16px; display: flex; align-items: center; ' +
+      'gap: 12px; border-radius: 10px; background: #FBFAF5; ';
+    const on = 'border: 1.5px solid ' + brand + '; box-shadow: 0 0 0 3px rgba(180,68,47,0.10);';
+    const off = 'border: 1px solid #CFC7B6;';
+    const setSheet = (patch) => this.setState({ sheet: Object.assign({}, this.state.sheet, patch) });
+    const clamp = (n) => Math.max(0, Math.min(9, n));
+
+    return {
+      brand: brand,
+      cta: cta,
+      m: m,
+      cart: cart,
+      empty: lines.length === 0,
+      hasItems: lines.length > 0,
+      count: count + (count === 1 ? ' ITEM' : ' ITEMS'),
+      total: this.money(total),
+      sheetOpen: !!sh,
+      sheetName: it.name,
+      sheetPrice: this.tag(it.price),
+      sheetCombo: this.tag(it.combo || it.price),
+      singleStyle: card + (ns > 0 ? on : off),
+      comboStyle: card + (nc > 0 ? on : off),
+      sheetSingle: ns,
+      sheetComboQty: nc,
+      sheetSingleInc: () => setSheet({ single: clamp(ns + 1) }),
+      sheetSingleDec: () => setSheet({ single: clamp(ns - 1) }),
+      sheetComboInc: () => setSheet({ combo: clamp(nc + 1) }),
+      sheetComboDec: () => setSheet({ combo: clamp(nc - 1) }),
+      canAdd: ns + nc > 0,
+      cannotAdd: ns + nc === 0,
+      sheetTotal: this.money(it.price * ns + (it.combo || it.price) * nc),
+      sheetAdd: () => {
+        const next = this.add(this.add(this.copyLines(), sh.k, false, ns), sh.k, true, nc);
+        this.setState({ order: this.saveOrder({ lines: next }), sheet: null });
+      },
+      closeSheet: () => this.setState({ sheet: null })
+    };
+  }
+}
+
+return withPause(Component); })();
+SCREENS["Pickup"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- the order shared by every screen ----
+  loadOrder() {
+    let o = null;
+    try { o = JSON.parse(window.localStorage.getItem('redtruck-order') || 'null'); } catch (e) { o = null; }
+    if (!o && window.__redtruckOrder) { o = window.__redtruckOrder; }
+    const base = { lines: [{ k: 'chicken_fried_rice', name: 'Chicken Fried Rice', combo: false, unit: 12, qty: 1 }, { k: 'beef_yaki_udon', name: 'Beef Yaki Udon', combo: true, unit: 16, qty: 1 }, { k: 'juice', name: 'Juice', combo: false, unit: 2, qty: 1 }], time: '12:40', name: '', note: '' };
+    const out = Object.assign(base, o || {});
+    if (!Array.isArray(out.lines) || out.lines.some((l) => typeof l.unit !== 'number')) { out.lines = base.lines; }
+    return out;
+  }
+
+  saveOrder(patch) {
+    const o = Object.assign(this.loadOrder(), patch);
+    window.__redtruckOrder = o;
+    try { window.localStorage.setItem('redtruck-order', JSON.stringify(o)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-order')); } catch (e) {}
+    return o;
+  }
+
+  watchOrder() {
+    const sync = () => this.setState({ order: this.loadOrder() });
+    window.addEventListener('redtruck-order', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-order') { sync(); } });
+  }
+
+  orderVals(order) {
+    const money = (n) => '$' + n.toFixed(2);
+    let total = 0;
+    let count = 0;
+    const lines = order.lines.map((l) => {
+      total += l.unit * l.qty;
+      count += l.qty;
+      return { name: l.name + (l.combo ? ' Combo' : ''), sub: !!l.combo, qty: l.qty, total: money(l.unit * l.qty) };
+    });
+    const p = String(order.time).split(':');
+    const hold = Number(p[0]) * 60 + Number(p[1]) + 10;
+    return {
+      lines: lines,
+      empty: lines.length === 0,
+      hasItems: lines.length > 0,
+      count: count + (count === 1 ? ' ITEM' : ' ITEMS'),
+      total: money(total),
+      time: order.time,
+      holdUntil: Math.floor(hold / 60) + ':' + String(hold % 60).padStart(2, '0'),
+      name: order.name,
+      note: order.note,
+      nameShown: order.name || '—',
+      noteShown: order.note || '—'
+    };
+  }
+
+  constructor(props) {
+    super(props);
+    this.list = this.slots();
+    const order = this.loadOrder();
+    this.state = { view: null, order: order, wheelIdx: this.indexOf(order.time) };
+    this.watchOrder();
+    this._wheelEl = null;
+    this.wheelRef = (el) => {
+      if (!el) { this._wheelEl = null; return; }
+      if (el !== this._wheelEl) {
+        this._wheelEl = el;
+        el.scrollTop = this.state.wheelIdx * 48;
+      }
+    };
+    this.onWheel = (e) => {
+      const el = e.currentTarget;
+      const i = Math.max(0, Math.min(this.list.length - 1, Math.round(el.scrollTop / 48)));
+      if (i !== this.state.wheelIdx) { this.setState({ wheelIdx: i }); }
+    };
+  }
+
+  componentDidUpdate(prev) {
+    if (prev.view !== this.props.view) { this.setState({ view: null }); }
+  }
+
+  // Demo capacity. Students pour out on the hour, so :00 slots and the lunch block
+  // are capped low; the real numbers come from the server.
+  // Mock clock, same as the kitchen screens. The live app uses the real time.
+  nowMins() { return 12 * 60 + 28; }
+
+  // Only slots from now up to one hour ahead can be picked: further out, a dish
+  // may sell out before the order is made.
+  slots() {
+    const now = this.nowMins();
+    const tight = { '11:00': 2, '11:50': 2, '12:00': 0, '12:10': 0, '12:20': 1, '12:30': 2,
+      '12:40': 2, '12:50': 0, '13:00': 0, '13:10': 1, '14:00': 1, '15:00': 1, '16:00': 1, '17:00': 1 };
+    const out = [];
+    for (let m = 11 * 60; m <= 18 * 60; m += 10) {
+      if (m < now || m > now + 60) { continue; }
+      const t = Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+      out.push({ time: t, left: Object.prototype.hasOwnProperty.call(tight, t) ? tight[t] : 4 });
+    }
+    return out;
+  }
+
+  indexOf(t) {
+    const i = this.list.findIndex((s) => s.time === t);
+    return i < 0 ? 0 : i;
+  }
+
+  renderVals() {
+    const brand = this.props.brand ?? '#B4442F';
+    const cta = this.props.cta ?? '#7DAF49';
+    const view = this.state.view || this.props.view || 'form';
+    const wi = this.state.wheelIdx;
+    const rowBase = 'height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); ' +
+      'align-items: center; column-gap: 16px; scroll-snap-align: center; cursor: pointer; ';
+
+    const slots = this.list.map((s, i) => {
+      const on = i === wi;
+      const full = s.left === 0;
+      const few = !full && s.left <= 2;
+      return {
+        time: s.time,
+        status: full ? 'Full' : (few ? s.left + ' left' : 'Open'),
+        rowStyle: rowBase + 'font-size: ' + (on ? '25px' : '20px') + '; color: ' + (full ? '#B3AA98' : '#23201C') + ';',
+        statusStyle: 'justify-self: start; font-size: 12px; letter-spacing: 0.04em; color: ' +
+          (full ? '#A09682' : (few ? brand : '#6F6454')) + ';',
+        pick: () => {
+          if (this._wheelEl) { this._wheelEl.scrollTo({ top: i * 48, behavior: 'smooth' }); }
+          this.setState({ wheelIdx: i });
+        }
+      };
+    });
+
+    const cur = this.list[wi];
+    const curFull = cur.left === 0;
+    const btn = 'flex: none; width: 100%; height: 60px; border: 0; border-radius: 999px; font-size: 18px; ' +
+      'font-weight: 700; letter-spacing: 0.05em; ';
+
+    const o = this.orderVals(this.state.order);
+    return {
+      brand: brand,
+      cta: cta,
+      lines: o.lines, empty: o.empty, hasItems: o.hasItems, count: o.count, total: o.total,
+      time: o.time, holdUntil: o.holdUntil, name: o.name, note: o.note,
+      nameShown: o.nameShown, noteShown: o.noteShown,
+      setName: (e) => this.saveOrder({ name: e.target.value }),
+      setNote: (e) => this.saveOrder({ note: e.target.value }),
+      sheetOpen: view === 'sheet',
+      noticeOpen: view === 'notice',
+      slots: slots,
+      wheelRef: this.wheelRef,
+      onWheel: this.onWheel,
+      openSheet: () => this.setState({ view: 'sheet', wheelIdx: this.indexOf(this.state.order.time) }),
+      closeSheet: () => this.setState({ view: 'form' }),
+      confirmTime: () => { if (!curFull) { this.setState({ view: 'form', order: this.saveOrder({ time: cur.time }) }); } },
+      setLabel: curFull ? cur.time + ' is full' : 'PICK UP AT ' + cur.time,
+      setStyle: btn + (curFull
+        ? 'background: #E3DFD4; color: #A09682; cursor: not-allowed;'
+        : 'background: ' + cta + '; color: #16220B; cursor: pointer; box-shadow: 4px 6px 0 rgba(68,66,62,0.30);'),
+      openNotice: () => this.setState({ view: 'notice' }),
+      closeNotice: () => this.setState({ view: 'form' })
+    };
+  }
+}
+
+return Component; })();
+SCREENS["Done"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- the order shared by every screen ----
+  loadOrder() {
+    let o = null;
+    try { o = JSON.parse(window.localStorage.getItem('redtruck-order') || 'null'); } catch (e) { o = null; }
+    if (!o && window.__redtruckOrder) { o = window.__redtruckOrder; }
+    const base = { lines: [{ k: 'chicken_fried_rice', name: 'Chicken Fried Rice', combo: false, unit: 12, qty: 1 }, { k: 'beef_yaki_udon', name: 'Beef Yaki Udon', combo: true, unit: 16, qty: 1 }, { k: 'juice', name: 'Juice', combo: false, unit: 2, qty: 1 }], time: '12:40', name: '', note: '' };
+    const out = Object.assign(base, o || {});
+    if (!Array.isArray(out.lines) || out.lines.some((l) => typeof l.unit !== 'number')) { out.lines = base.lines; }
+    return out;
+  }
+
+  saveOrder(patch) {
+    const o = Object.assign(this.loadOrder(), patch);
+    window.__redtruckOrder = o;
+    try { window.localStorage.setItem('redtruck-order', JSON.stringify(o)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-order')); } catch (e) {}
+    return o;
+  }
+
+  watchOrder() {
+    const sync = () => this.setState({ order: this.loadOrder() });
+    window.addEventListener('redtruck-order', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-order') { sync(); } });
+  }
+
+  orderVals(order) {
+    const money = (n) => '$' + n.toFixed(2);
+    let total = 0;
+    let count = 0;
+    const lines = order.lines.map((l) => {
+      total += l.unit * l.qty;
+      count += l.qty;
+      return { name: l.name + (l.combo ? ' Combo' : ''), sub: !!l.combo, qty: l.qty, total: money(l.unit * l.qty) };
+    });
+    const p = String(order.time).split(':');
+    const hold = Number(p[0]) * 60 + Number(p[1]) + 10;
+    return {
+      lines: lines,
+      empty: lines.length === 0,
+      hasItems: lines.length > 0,
+      count: count + (count === 1 ? ' ITEM' : ' ITEMS'),
+      total: money(total),
+      time: order.time,
+      holdUntil: Math.floor(hold / 60) + ':' + String(hold % 60).padStart(2, '0'),
+      name: order.name,
+      note: order.note,
+      nameShown: order.name || '—',
+      noteShown: order.note || '—'
+    };
+  }
+
+  constructor(props) {
+    super(props);
+    this.state = { order: this.loadOrder() };
+    this.watchOrder();
+  }
+
+  renderVals() {
+    const o = this.orderVals(this.state.order);
+    return {
+      lines: o.lines, empty: o.empty, hasItems: o.hasItems, count: o.count, total: o.total,
+      time: o.time, holdUntil: o.holdUntil, name: o.name, note: o.note,
+      nameShown: o.nameShown, noteShown: o.noteShown,
+      brand: this.props.brand ?? '#B4442F',
+      cta: this.props.cta ?? '#7DAF49'
+    };
+  }
+}
+
+return withPause(Component); })();
+SCREENS["Placed"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- the order shared by every screen ----
+  loadOrder() {
+    let o = null;
+    try { o = JSON.parse(window.localStorage.getItem('redtruck-order') || 'null'); } catch (e) { o = null; }
+    if (!o && window.__redtruckOrder) { o = window.__redtruckOrder; }
+    const base = { lines: [{ k: 'chicken_fried_rice', name: 'Chicken Fried Rice', combo: false, unit: 12, qty: 1 }, { k: 'beef_yaki_udon', name: 'Beef Yaki Udon', combo: true, unit: 16, qty: 1 }, { k: 'juice', name: 'Juice', combo: false, unit: 2, qty: 1 }], time: '12:40', name: '', note: '' };
+    const out = Object.assign(base, o || {});
+    if (!Array.isArray(out.lines) || out.lines.some((l) => typeof l.unit !== 'number')) { out.lines = base.lines; }
+    return out;
+  }
+
+  saveOrder(patch) {
+    const o = Object.assign(this.loadOrder(), patch);
+    window.__redtruckOrder = o;
+    try { window.localStorage.setItem('redtruck-order', JSON.stringify(o)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-order')); } catch (e) {}
+    return o;
+  }
+
+  watchOrder() {
+    const sync = () => this.setState({ order: this.loadOrder() });
+    window.addEventListener('redtruck-order', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-order') { sync(); } });
+  }
+
+  orderVals(order) {
+    const money = (n) => '$' + n.toFixed(2);
+    let total = 0;
+    let count = 0;
+    const lines = order.lines.map((l) => {
+      total += l.unit * l.qty;
+      count += l.qty;
+      return { name: l.name + (l.combo ? ' Combo' : ''), sub: !!l.combo, qty: l.qty, total: money(l.unit * l.qty) };
+    });
+    const p = String(order.time).split(':');
+    const hold = Number(p[0]) * 60 + Number(p[1]) + 10;
+    return {
+      lines: lines,
+      empty: lines.length === 0,
+      hasItems: lines.length > 0,
+      count: count + (count === 1 ? ' ITEM' : ' ITEMS'),
+      total: money(total),
+      time: order.time,
+      holdUntil: Math.floor(hold / 60) + ':' + String(hold % 60).padStart(2, '0'),
+      name: order.name,
+      note: order.note,
+      nameShown: order.name || '—',
+      noteShown: order.note || '—'
+    };
+  }
+
+  constructor(props) {
+    super(props);
+    this.state = { code: this.makeCode(), order: this.loadOrder() };
+    this.watchOrder();
+  }
+
+  // 5 characters, capitals and digits, with look-alikes (0/O, 1/I/L) left out so the
+  // code survives being read out at the window. The live app should issue it on the
+  // server and check it against today's orders.
+  makeCode() {
+    const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+    const all = letters + '23456789';
+    let code = '';
+    do {
+      code = '';
+      for (let i = 0; i < 5; i++) { code += all[Math.floor(Math.random() * all.length)]; }
+    } while (!/[A-Z]/.test(code) || !/[0-9]/.test(code));
+    return code;
+  }
+
+  renderVals() {
+    const code = this.state.code;
+    const o = this.orderVals(this.state.order);
+    return {
+      lines: o.lines, empty: o.empty, hasItems: o.hasItems, count: o.count, total: o.total,
+      time: o.time, holdUntil: o.holdUntil, name: o.name, note: o.note,
+      nameShown: o.nameShown, noteShown: o.noteShown,
+      newOrder: () => this.saveOrder({ lines: [], name: '', note: '' }),
+      brand: this.props.brand ?? '#B4442F',
+      cta: this.props.cta ?? '#7DAF49',
+      code: code,
+      c0: code[0], c1: code[1], c2: code[2], c3: code[3], c4: code[4]
+    };
+  }
+}
+
+return withPlaced(Component); })();
+SCREENS["KitchenList"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- shared by both kitchen screens ----
+  // The mock clock is fixed so the design always shows the same picture.
+  kNow() { return '12:28'; }
+
+  kMins(t) { const p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+
+  kOrders() {
+    return [
+      { time: '11:30', code: 'A3KX7', items: ['1× Chicken Fried Rice', '1× Juice'], served: '11:29' },
+      { time: '11:35', code: 'Q8MZT', items: ['1× Beef Yaki Udon'], served: '11:36' },
+      { time: '11:45', code: 'N5HRB', items: ['1× Poke Combo'], served: '11:44' },
+      { time: '11:50', code: 'V2WDC', items: ['2× Takoyaki', '1× Karaage'], served: '11:52' },
+      { time: '12:00', code: 'J6TPE', items: ['1× Chicken Katsu Curry'], note: 'Extra sauce', served: '12:01' },
+      { time: '12:05', code: 'S9GKN', items: ['1× Beef Fried Rice Combo'], served: '12:05' },
+      { time: '12:10', code: 'F4XQA', items: ['1× Egg Fried Rice', '1× Spring Roll'], served: '12:12' },
+      { time: '12:15', code: 'Y7CMH', items: ['1× Katsudon'], served: '12:14' },
+      { time: '12:20', code: 'U3BNV', items: ['1× Pork Belly', '1× Can drink'], served: '12:21' },
+      { time: '12:25', code: 'K7M2Q', items: ['1× Chicken Fried Rice', '1× Juice'] },
+      { time: '12:30', code: 'R4TX8', items: ['1× Chicken Katsu Curry', '2× Takoyaki'] },
+      { time: '12:30', code: 'B9NWE', items: ['1× Beef Yaki Udon Combo'], note: 'No green onion' },
+      { time: '12:35', code: 'H3PZA', items: ['2× Beef Fried Rice', '1× Karaage'] },
+      { time: '12:40', code: 'G6YDV', items: ['1× Poke'] },
+      { time: '12:40', code: 'T2CJS', items: ['1× Egg Fried Rice Combo', '1× Spring Roll'] },
+      { time: '12:45', code: 'W8FKM', items: ['1× Beef Stew', '1× Can drink'] },
+      { time: '12:50', code: 'P5XRU', items: ['1× Katsudon', '1× Tempura Roll'] },
+      { time: '13:00', code: 'D4QHN', items: ['1× Chicken Fried Rice Combo'] },
+      { time: '13:05', code: 'M7VBA', items: ['2× Dumplings', '1× Juice'] },
+      { time: '13:15', code: 'E8RJW', items: ['1× Chicken Yaki Udon'] },
+      { time: '13:25', code: 'C2NVP', items: ['1× Beef Stew Combo'] },
+      { time: '13:35', code: 'Z5KTD', items: ['2× Chicken Fried Rice'] },
+      { time: '13:50', code: 'X9HMF', items: ['1× Chicken Katsu Curry', '1× Juice'] },
+      { time: '14:10', code: 'L6QAS', items: ['1× Poke'], note: 'No sesame' }
+    ];
+  }
+
+  // { code: 'HH:MM' handed over }. Saved so both screens agree.
+  kLoadServed() {
+    let s = null;
+    try { s = JSON.parse(window.localStorage.getItem('redtruck-kitchen') || 'null'); } catch (e) { s = null; }
+    if (!s && window.__redtruckKitchen) { s = window.__redtruckKitchen; }
+    if (!s || typeof s !== 'object') {
+      s = {};
+      this.kOrders().forEach((o) => { if (o.served) { s[o.code] = o.served; } });
+    }
+    return s;
+  }
+
+  kSaveServed(s) {
+    window.__redtruckKitchen = s;
+    try { window.localStorage.setItem('redtruck-kitchen', JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-kitchen')); } catch (e) {}
+    this.setState({ served: s });
+  }
+
+  kWatch() {
+    const sync = () => this.setState({ served: this.kLoadServed() });
+    window.addEventListener('redtruck-kitchen', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-kitchen') { sync(); } });
+  }
+
+  constructor(props) {
+    super(props);
+    // phase per order while it animates out: 'strike' (line drawn), then 'leave' (fading)
+    this.state = { served: this.kLoadServed(), phase: {}, history: [] };
+    this.lastTap = { code: null, at: 0 };
+    this.kWatch();
+  }
+
+  setPhase(code, p) {
+    const next = Object.assign({}, this.state.phase);
+    if (p) { next[code] = p; } else { delete next[code]; }
+    this.setState({ phase: next });
+  }
+
+  // Two taps on the same order within 350 ms count as a double-tap.
+  tap(code) {
+    const t = Date.now();
+    const isDouble = this.lastTap.code === code && t - this.lastTap.at < 350;
+    this.lastTap = isDouble ? { code: null, at: 0 } : { code: code, at: t };
+    if (!isDouble || this.state.phase[code]) { return; }
+    this.setPhase(code, 'strike');
+    setTimeout(() => this.setPhase(code, 'leave'), 450);
+    setTimeout(() => {
+      const s = Object.assign({}, this.kLoadServed());
+      s[code] = this.kNow();
+      this.setPhase(code, null);
+      this.setState({ history: this.state.history.concat([code]) });
+      this.kSaveServed(s);
+    }, 800);
+  }
+
+  undo() {
+    const h = this.state.history.slice();
+    const code = h.pop();
+    if (!code) { return; }
+    const s = Object.assign({}, this.kLoadServed());
+    delete s[code];
+    this.setState({ history: h });
+    this.kSaveServed(s);
+  }
+
+  renderVals() {
+    const brand = this.props.brand ?? '#B4442F';
+    const now = this.kMins(this.kNow());
+    const served = this.state.served;
+    const phase = this.state.phase;
+    const orders = this.kOrders();
+    // Waiting orders due within the next hour (late ones stay until handed over).
+    const shown = orders.filter((o) => (!served[o.code] || phase[o.code]) && this.kMins(o.time) <= now + 60);
+    const later = orders.filter((o) => !served[o.code] && this.kMins(o.time) > now + 60).length;
+    const rows = shown.map((o) => {
+      const p = phase[o.code];
+      const struck = p === 'strike' || p === 'leave';
+      const leaving = p === 'leave';
+      return {
+        time: o.time,
+        code: o.code,
+        items: o.items,
+        note: o.note || '',
+        hasNote: !!o.note,
+        ink: struck ? '#B5B5B5' : '#1F1F1F',
+        codeInk: struck ? '#B5B5B5' : brand,
+        noteInk: struck ? '#B5B5B5' : brand,
+        lineW: struck ? '100%' : '0%',
+        lineTrans: struck ? 'width 0.3s ease-out' : 'none',
+        pad: leaving ? '0' : '13px 0',
+        maxH: leaving ? '0px' : '200px',
+        opacity: leaving ? '0' : '1',
+        rowTrans: leaving ? 'opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease' : 'none',
+        tap: () => this.tap(o.code)
+      };
+    });
+    const servedCount = Object.keys(served).length;
+    return {
+      now: this.kNow(),
+      summary: rows.length + ' due in the next hour · ' + servedCount + ' handed over',
+      rows: rows,
+      empty: rows.length === 0,
+      hasLater: later > 0,
+      laterLabel: later + (later === 1 ? ' more order' : ' more orders') + ' after that · see all',
+      canUndo: this.state.history.length > 0,
+      undo: () => this.undo()
+    };
+  }
+}
+
+return withKitchenOrders(Component); })();
+SCREENS["KitchenHistory"] = (function(){
+
+class Component extends DCLogic {
+
+  // ---- shared by both kitchen screens ----
+  // The mock clock is fixed so the design always shows the same picture.
+  kNow() { return '12:28'; }
+
+  kMins(t) { const p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+
+  kOrders() {
+    return [
+      { time: '11:30', code: 'A3KX7', items: ['1× Chicken Fried Rice', '1× Juice'], served: '11:29' },
+      { time: '11:35', code: 'Q8MZT', items: ['1× Beef Yaki Udon'], served: '11:36' },
+      { time: '11:45', code: 'N5HRB', items: ['1× Poke Combo'], served: '11:44' },
+      { time: '11:50', code: 'V2WDC', items: ['2× Takoyaki', '1× Karaage'], served: '11:52' },
+      { time: '12:00', code: 'J6TPE', items: ['1× Chicken Katsu Curry'], note: 'Extra sauce', served: '12:01' },
+      { time: '12:05', code: 'S9GKN', items: ['1× Beef Fried Rice Combo'], served: '12:05' },
+      { time: '12:10', code: 'F4XQA', items: ['1× Egg Fried Rice', '1× Spring Roll'], served: '12:12' },
+      { time: '12:15', code: 'Y7CMH', items: ['1× Katsudon'], served: '12:14' },
+      { time: '12:20', code: 'U3BNV', items: ['1× Pork Belly', '1× Can drink'], served: '12:21' },
+      { time: '12:25', code: 'K7M2Q', items: ['1× Chicken Fried Rice', '1× Juice'] },
+      { time: '12:30', code: 'R4TX8', items: ['1× Chicken Katsu Curry', '2× Takoyaki'] },
+      { time: '12:30', code: 'B9NWE', items: ['1× Beef Yaki Udon Combo'], note: 'No green onion' },
+      { time: '12:35', code: 'H3PZA', items: ['2× Beef Fried Rice', '1× Karaage'] },
+      { time: '12:40', code: 'G6YDV', items: ['1× Poke'] },
+      { time: '12:40', code: 'T2CJS', items: ['1× Egg Fried Rice Combo', '1× Spring Roll'] },
+      { time: '12:45', code: 'W8FKM', items: ['1× Beef Stew', '1× Can drink'] },
+      { time: '12:50', code: 'P5XRU', items: ['1× Katsudon', '1× Tempura Roll'] },
+      { time: '13:00', code: 'D4QHN', items: ['1× Chicken Fried Rice Combo'] },
+      { time: '13:05', code: 'M7VBA', items: ['2× Dumplings', '1× Juice'] },
+      { time: '13:15', code: 'E8RJW', items: ['1× Chicken Yaki Udon'] },
+      { time: '13:25', code: 'C2NVP', items: ['1× Beef Stew Combo'] },
+      { time: '13:35', code: 'Z5KTD', items: ['2× Chicken Fried Rice'] },
+      { time: '13:50', code: 'X9HMF', items: ['1× Chicken Katsu Curry', '1× Juice'] },
+      { time: '14:10', code: 'L6QAS', items: ['1× Poke'], note: 'No sesame' }
+    ];
+  }
+
+  // { code: 'HH:MM' handed over }. Saved so both screens agree.
+  kLoadServed() {
+    let s = null;
+    try { s = JSON.parse(window.localStorage.getItem('redtruck-kitchen') || 'null'); } catch (e) { s = null; }
+    if (!s && window.__redtruckKitchen) { s = window.__redtruckKitchen; }
+    if (!s || typeof s !== 'object') {
+      s = {};
+      this.kOrders().forEach((o) => { if (o.served) { s[o.code] = o.served; } });
+    }
+    return s;
+  }
+
+  kSaveServed(s) {
+    window.__redtruckKitchen = s;
+    try { window.localStorage.setItem('redtruck-kitchen', JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-kitchen')); } catch (e) {}
+    this.setState({ served: s });
+  }
+
+  kWatch() {
+    const sync = () => this.setState({ served: this.kLoadServed() });
+    window.addEventListener('redtruck-kitchen', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-kitchen') { sync(); } });
+  }
+
+  constructor(props) {
+    super(props);
+    this.state = { served: this.kLoadServed(), filter: 'all' };
+    this.kWatch();
+  }
+
+  renderVals() {
+    const brand = this.props.brand ?? '#B4442F';
+    const nowT = this.kNow();
+    const now = this.kMins(nowT);
+    const served = this.state.served;
+    const orders = this.kOrders();
+    const filter = this.state.filter;
+    const waitingCount = orders.filter((o) => !served[o.code]).length;
+    const servedCount = orders.length - waitingCount;
+
+    const pick = orders.filter((o) => filter === 'all' || (filter === 'served') === !!served[o.code]);
+    const rows = [];
+    let nowPlaced = false;
+    pick.forEach((o) => {
+      if (!nowPlaced && this.kMins(o.time) > now) {
+        rows.push({ isNow: true, isOrder: false, time: nowT, brand: brand });
+        nowPlaced = true;
+      }
+      const s = served[o.code];
+      const late = !s && this.kMins(o.time) < now;
+      rows.push({
+        isNow: false,
+        isOrder: true,
+        brand: brand,
+        time: o.time,
+        code: o.code,
+        items: o.items,
+        note: o.note || '',
+        hasNote: !!o.note,
+        ink: s ? '#A3A3A3' : '#1F1F1F',
+        codeInk: s ? '#A3A3A3' : brand,
+        noteInk: s ? '#A3A3A3' : brand,
+        status: s ? 'Handed over ' + s : (late ? 'Waiting · late' : 'Waiting'),
+        statusInk: s ? '#A3A3A3' : (late ? brand : '#6B6B6B')
+      });
+    });
+    if (!nowPlaced && filter !== 'served') { rows.push({ isNow: true, isOrder: false, time: nowT, brand: brand }); }
+
+    const mk = (key, label) => ({
+      label: label,
+      ink: filter === key ? '#1F1F1F' : '#9A9A9A',
+      weight: filter === key ? '600' : '500',
+      line: filter === key ? '#1F1F1F' : 'transparent',
+      pick: () => this.setState({ filter: key })
+    });
+    return {
+      now: nowT,
+      summary: orders.length + ' orders today · ' + servedCount + ' handed over · ' + waitingCount + ' waiting',
+      filters: [mk('all', 'All ' + orders.length), mk('waiting', 'Waiting ' + waitingCount), mk('served', 'Handed over ' + servedCount)],
+      rows: rows
+    };
+  }
+}
+
+return withKitchenOrders(Component); })();
+SCREENS["KitchenSoldOut"] = (function(){
+
+class Component extends DCLogic {
+  // ---- sold-out list, shared by the kitchen and the order page ----
+  // { menu key: true } for each dish the kitchen marked sold out.
+  loadSoldOut() {
+    let s = null;
+    try { s = JSON.parse(window.localStorage.getItem('redtruck-soldout') || 'null'); } catch (e) { s = null; }
+    if (!s && window.__redtruckSoldOut) { s = window.__redtruckSoldOut; }
+    return (s && typeof s === 'object') ? s : { fried_shrimp_curry: true };
+  }
+
+  saveSoldOut(s) {
+    window.__redtruckSoldOut = s;
+    try { window.localStorage.setItem('redtruck-soldout', JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event('redtruck-soldout')); } catch (e) {}
+    this.setState({ soldOut: s });
+  }
+
+  watchSoldOut() {
+    const sync = () => this.setState({ soldOut: this.loadSoldOut() });
+    window.addEventListener('redtruck-soldout', sync);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === 'redtruck-soldout') { sync(); } });
+  }
+
+  kNow() { return '12:28'; }
+
+  constructor(props) {
+    super(props);
+    this.state = { soldOut: this.loadSoldOut() };
+    this.watchSoldOut();
+  }
+
+  renderVals() {
+    const brand = this.props.brand ?? '#B4442F';
+    const sold = this.state.soldOut;
+    const groups = [["Mains", [["chicken_fried_rice", "Chicken Fried Rice"], ["beef_fried_rice", "Beef Fried Rice"], ["egg_fried_rice", "Egg Fried Rice"], ["chicken_yaki_udon", "Chicken Yaki Udon"], ["beef_yaki_udon", "Beef Yaki Udon"], ["vegetable_yaki_udon", "Vegetable Yaki Udon"], ["fried_chicken_poke", "Fried Chicken Poke"], ["fried_shrimp_poke", "Fried Shrimp Poke"], ["chicken_katsu_curry", "Chicken Katsu Curry"], ["fried_shrimp_curry", "Fried Shrimp Curry"], ["beef_stew_with_rice", "Beef Stew with Rice"], ["braised_pork_belly", "Braised Pork Belly"]]], ["Sides", [["takoyaki", "Takoyaki"], ["japanese_fried_chicken", "Japanese Fried Chicken"], ["beef_dumpling", "Beef Dumpling"], ["shrimp_tempura_roll", "Shrimp Tempura Roll"], ["shrimp_tempura_hand_roll", "Shrimp Tempura Hand Roll"], ["vegetable_spring_roll", "Vegetable Spring Roll"], ["sesame_ball", "Sesame Ball"]]], ["Drinks", [["juice", "Juice"], ["water", "Water"], ["pop", "Pop"]]]];
+    let n = 0;
+    const out = groups.map((g) => ({
+      title: g[0].toUpperCase(),
+      items: g[1].map((d) => {
+        const off = !!sold[d[0]];
+        if (off) { n += 1; }
+        return {
+          name: d[1],
+          pressed: off ? 'true' : 'false',
+          ink: off ? '#A3A3A3' : '#1F1F1F',
+          strike: off ? 'line-through' : 'none',
+          label: off ? 'Sold out' : 'Available',
+          pillBg: off ? brand : '#FFFFFF',
+          pillLine: off ? brand : '#DDDDDD',
+          pillInk: off ? '#FFFFFF' : '#6B6B6B',
+          toggle: () => {
+            const next = Object.assign({}, this.loadSoldOut());
+            if (next[d[0]]) { delete next[d[0]]; } else { next[d[0]] = true; }
+            this.saveSoldOut(next);
+          }
+        };
+      })
+    }));
+    return {
+      now: this.kNow(),
+      summary: n === 0 ? 'Everything is available' : (n + (n === 1 ? ' dish' : ' dishes') + ' sold out'),
+      groups: out
+    };
+  }
+}
+
+return withPause(Component); })();
+SCREENS.Guide = class extends DCLogic {
+  constructor(props) { super(props); this.state = { didReset: false }; }
+  renderVals() {
+    return {
+      brand: this.props.brand, cta: this.props.cta,
+      steps: [
+        { n: 1, title: 'Order as a student', body: 'Customer side: tap ORDER HERE, add a dish, choose a pickup time and place the order. You get a 5-character order number.' },
+        { n: 2, title: 'See it in the kitchen', body: 'Kitchen side: your order is in Next hour at its pickup time. Double-tap it once it is handed over. It is crossed out and disappears. Undo brings it back.' },
+        { n: 3, title: 'Check the whole day', body: 'All orders shows every order of the day, handed over or still waiting.' },
+        { n: 4, title: 'Mark a dish sold out', body: 'Sold out: tap a dish. The menu shows it as sold out and it cannot be ordered.' },
+        { n: 5, title: 'Pause online orders', body: 'Tap Pause at the top of the kitchen screens when the line gets too long. Students are asked to order at the window until you tap Resume.' }
+      ],
+      rules: [
+        { title: 'Pickup up to one hour ahead', why: 'Orders further out could ask for a dish that sells out before then.' },
+        { title: 'Busy times take fewer orders', why: 'Each pickup time has a limit, so the kitchen is not flooded at 12:30.' },
+        { title: 'Pay at the window', why: 'Nothing is charged online. Payment stays the way it is today.' },
+        { title: 'Orders are held 10 minutes', why: 'After that the truck does not have to keep the food.' },
+        { title: 'Allergy questions at the window only', why: 'The page asks students to check with staff in person before ordering.' },
+        { title: 'Easy-to-read order numbers', why: 'Five characters without look-alikes such as 0 and O, so they can be read out at the window.' }
+      ],
+      reset: () => { resetDemo(); this.setState({ didReset: true }); },
+      resetLabel: this.state.didReset ? 'Demo reset' : 'Reset the demo'
+    };
+  }
+};
+
+start('Guide');
+</script>
+</body>
+</html>
